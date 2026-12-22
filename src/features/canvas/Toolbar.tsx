@@ -1,0 +1,87 @@
+import { useReactFlow, useViewport } from '@xyflow/react';
+import { useState } from 'react';
+import { useUi } from '../../lib/ui';
+import { FRAME } from './Canvas';
+import { sim, useSim } from '../simulation/store';
+import { useCanvas } from './store';
+
+const Icon = ({ d, fill }: { d: string; fill?: boolean }) => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill={fill ? 'currentColor' : 'none'} stroke={fill ? 'none' : 'currentColor'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+
+export function runSimulation() {
+  const { graph } = useCanvas.getState();
+  if (graph.nodes.some((n) => n.kind === 'users')) sim.start(graph);
+}
+
+export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string; onSaveVersion?: () => void }) {
+  const status = useSim((s) => s.status);
+  const speed = useSim((s) => s.speed);
+  const progress = useSim((s) => (s.snapshot ? s.snapshot.t / s.snapshot.durationSeconds : 0));
+  const hasUsers = useCanvas((s) => s.graph.nodes.some((n) => n.kind === 'users'));
+  const canUndo = useCanvas((s) => s.past.length > 0);
+  const canRedo = useCanvas((s) => s.future.length > 0);
+  const readOnly = useCanvas((s) => s.readOnly);
+  const flow = useReactFlow();
+  const { zoom } = useViewport();
+  const prefs = useUi();
+  const [view, setView] = useState(false);
+  const running = status === 'running';
+
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2 px-3">
+      <div className="popover pointer-events-auto relative flex !rounded-2xl items-center gap-1 px-2 py-1.5" role="toolbar" aria-label="Simulation">
+        <button
+          className="btn btn-primary !h-9 flex-none !rounded-[10px] !px-3.5"
+          aria-label={running ? 'Pause' : status === 'paused' ? 'Resume' : 'Run'}
+          title={!hasUsers ? 'Add a Users node to run traffic.' : running ? 'Pause (space)' : 'Run (space)'}
+          disabled={!hasUsers}
+          onClick={() => (running ? sim.pause() : status === 'paused' ? sim.resume() : runSimulation())}
+        >
+          <Icon fill d={running ? 'M4 3h3v10H4zM9 3h3v10H9z' : 'M5 3l8 5-8 5z'} />
+          {running ? 'Pause' : status === 'paused' ? 'Resume' : 'Run'}
+        </button>
+        <button className="btn btn-ghost btn-icon" aria-label="Reset run" title="Reset" disabled={status === 'idle'} onClick={() => sim.reset()}>
+          <Icon d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5V5h2.5" />
+        </button>
+        <div className="mx-1 flex" role="group" aria-label="Speed">
+          {[0.5, 1, 2, 5].map((s) => (
+            <button key={s} className={`btn !h-8 !px-2 mono ${speed === s ? 'bg-ink-700 !text-bone-50' : 'btn-ghost !text-slate-400'}`} aria-pressed={speed === s} onClick={() => sim.setSpeed(s)}>{s}x</button>
+          ))}
+        </div>
+        {!readOnly && (
+          <>
+            <span className="mx-1 h-5 w-px bg-line max-md:hidden" />
+            <button className="btn btn-ghost btn-icon max-md:!hidden" aria-label="Undo" title="Undo" disabled={!canUndo} onClick={() => useCanvas.getState().undo()}><Icon d="M6 3L3 6l3 3M3 6h6a4 4 0 0 1 0 8H7" /></button>
+            <button className="btn btn-ghost btn-icon max-md:!hidden" aria-label="Redo" title="Redo" disabled={!canRedo} onClick={() => useCanvas.getState().redo()}><Icon d="M10 3l3 3-3 3M13 6H7a4 4 0 0 0 0 8h2" /></button>
+          </>
+        )}
+        <span className="mx-1 h-5 w-px bg-line" />
+        <button className="btn btn-ghost !h-8 !px-2 mono" title="Fit everything in view" onClick={() => flow.fitView(FRAME)}>{Math.round(zoom * 100)}%</button>
+        <button className="btn btn-ghost !h-8 !px-2" aria-expanded={view} onClick={() => setView(!view)}>View</button>
+        {onSaveVersion && <button className="btn btn-ghost !h-8 !px-2 max-md:!hidden" onClick={onSaveVersion}>Save version</button>}
+        {saveStatus && <span className={`small px-2 max-xl:hidden ${saveStatus === 'Offline' ? 'text-warn' : 'text-slate-400'}`} role="status">{saveStatus}</span>}
+
+        {running && <span className="absolute bottom-0 left-4 right-4 h-px"><span className="block h-px bg-ok" style={{ width: `${progress * 100}%` }} /></span>}
+        {view && (
+          <div className="popover absolute right-0 top-[calc(100%+8px)] w-60 space-y-3 p-3">
+            {([
+              ['Status bar', !prefs.hideGuide, (v: boolean) => prefs.set({ hideGuide: !v })],
+              ['Lower effects', prefs.lowEffects, (v: boolean) => prefs.set({ lowEffects: v })],
+              ['Reduce motion', prefs.motion === 'reduced', (v: boolean) => prefs.set({ motion: v ? 'reduced' : 'system' })],
+              ['Colour-blind colours', prefs.safeColours, (v: boolean) => prefs.set({ safeColours: v })],
+            ] as const).map(([label, on, set]) => (
+              <div key={label} className="flex items-center justify-between small">
+                <span>{label}</span>
+                <button role="switch" aria-checked={on} aria-label={label} className="toggle" onClick={() => set(!on)} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {!hasUsers && <p className="small popover px-3 py-1">Add a Users node to run traffic.</p>}
+    </div>
+  );
+}

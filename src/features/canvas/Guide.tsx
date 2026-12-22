@@ -1,0 +1,119 @@
+/** One strip under the canvas that says, in plain words, what is happening now. */
+import { useEffect } from 'react';
+import { useUi } from '../../lib/ui';
+import { sim, useSim } from '../simulation/store';
+import { EXPLAIN } from './explain';
+import { useCanvas } from './store';
+import { tourSteps } from './tour';
+
+export function Guide() {
+  const graph = useCanvas((s) => s.graph);
+  const tour = useCanvas((s) => s.tour);
+  const hidden = useUi((s) => s.hideGuide);
+  // A walk-through that is already open stays until it is finished or closed.
+  if (!graph.nodes.length || (hidden && tour === null)) return null;
+  return (
+    <div className="guide popover">
+      {tour === null ? <Narrator /> : <Tour step={tour} />}
+    </div>
+  );
+}
+
+function Narrator() {
+  const graph = useCanvas((s) => s.graph);
+  const readOnly = useCanvas((s) => s.readOnly);
+  const status = useSim((s) => s.status);
+  const nodes = useSim((s) => s.snapshot?.nodes);
+  const live = status === 'running' || status === 'paused';
+  const cut = useSim((s) => (live ? graph.edges.find((e) => s.snapshot?.edges[e.id]?.blocked && s.snapshot.edges[e.id]!.rate === 0) : undefined));
+  const nameOf = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id;
+  const canTour = tourSteps(graph).length > 0;
+
+  const find = (test: (m: NonNullable<typeof nodes>[string]) => boolean) =>
+    live ? graph.nodes.find((n) => n.kind !== 'users' && nodes?.[n.id] && test(nodes[n.id]!)) : undefined;
+  const down = find((m) => m.health === 'down' && m.restartingIn === undefined);
+  const starting = find((m) => m.restartingIn !== undefined);
+  const over = find((m) => m.health === 'overloaded');
+  const slow = find((m) => m.slow !== undefined);
+  const busy = find((m) => m.health === 'strained');
+  const broken = !!(down || slow || cut);
+  // A load balancer stops sending to a dead target when it has another one to use.
+  const routedAround = !!down && graph.edges.filter((e) => e.target === down.id).every((e) =>
+    ['loadBalancer', 'apiGateway'].includes(graph.nodes.find((n) => n.id === e.source)?.kind ?? '') &&
+    graph.edges.some((o) => o.source === e.source && o.target !== down.id && nodes?.[o.target]?.health !== 'down'));
+  const tone = status === 'idle' || status === 'finished' || !canTour ? 'rest' : down || over || cut ? 'bad' : starting || slow || busy ? 'warn' : 'ok';
+  // Changes with the situation, not with every tick of a countdown.
+  const situation = `${tone}:${(down ?? cut ?? starting ?? over ?? slow ?? busy)?.id ?? status}`;
+
+  const text = !canTour ? 'Connect Users to a component, then press Run to send requests.'
+    : status === 'idle' ? 'Press Run to send requests through this system. Hover over a component and press i for details.'
+    : status === 'finished' ? 'The run has ended. The Coach tab says what happened. Press Run to try again.'
+    : down && routedAround ? `${down.label} is down, so traffic is rerouted to healthy targets. Select it and press Restore.`
+    : down ? `${down.label} is down, so dependent requests are failing. Select it and press Restore.`
+    : cut ? `The link from ${nameOf(cut.source)} to ${nameOf(cut.target)} is severed. Press Restore all to recover.`
+    : starting ? `${starting.label} is restarting. Ready in ${nodes![starting.id]!.restartingIn}s.`
+    : over ? `${over.label} is saturated. Select it and ${readOnly ? 'scale up' : 'add instances'}.`
+    : slow ? `${slow.label} has high latency, so responses are delayed.`
+    : busy ? `${busy.label} is nearing capacity. More traffic could saturate it.`
+    : 'All systems healthy. Requests flow along the arrows and responses return.';
+
+  return (
+    <>
+      <p className="small flex min-w-0 flex-1 items-start gap-2.5 text-bone-100" role="status">
+        <span className="state-dot mt-1.5" data-state={tone} aria-hidden="true" />
+        <span key={situation} className="enter">
+          {status === 'paused' && <span className="text-warn">Paused. Press play to see changes. </span>}
+          {text}
+        </span>
+      </p>
+      {status !== 'idle' && (
+        <ul className="small flex flex-none items-center gap-3 text-slate-300" aria-label="Legend">
+          <li className="flex items-center gap-1.5"><span className="key-request" />Request</li>
+          <li className="flex items-center gap-1.5"><span className="key-reply" />Response</li>
+          <li className="flex items-center gap-1.5"><span className="key-failed" />Error</li>
+        </ul>
+      )}
+      <div className="flex flex-none gap-2">
+        {live && broken && <button className="btn btn-secondary !h-8" onClick={() => sim.inject({ type: 'restoreAll', quick: true })}>Restore all</button>}
+        {canTour && (
+          <button className="btn btn-secondary !h-8" onClick={() => { if (status === 'running') sim.pause(); useCanvas.setState({ tour: 0, panelFor: null, info: null }); }}>
+            Walkthrough
+          </button>
+        )}
+        <button className="btn btn-ghost btn-icon !h-8" aria-label="Close status bar" title="Close. Turn it back on from View." onClick={() => useUi.getState().set({ hideGuide: true })}>×</button>
+      </div>
+    </>
+  );
+}
+
+function Tour({ step }: { step: number }) {
+  const graph = useCanvas((s) => s.graph);
+  const steps = tourSteps(graph);
+  const edge = steps[Math.min(step, steps.length - 1)];
+  const go = (next: number | null) => useCanvas.setState({ tour: next });
+
+  useEffect(() => {
+    if (!edge) return go(null);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && go(null);
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [edge]);
+
+  if (!edge) return null;
+  const from = graph.nodes.find((n) => n.id === edge.source)!;
+  const to = graph.nodes.find((n) => n.id === edge.target)!;
+  const last = step >= steps.length - 1;
+  return (
+    <>
+      <div key={step} className="enter min-w-0 flex-1" role="status">
+        <p className="text-[14px] leading-[22px] text-bone-100">{step + 1} of {steps.length}. {from.label} sends a request to {to.label}.</p>
+        <p className="small">{EXPLAIN[to.kind].what} {EXPLAIN[to.kind].why}</p>
+      </div>
+      <div className="flex flex-none gap-2">
+        <button className="btn btn-ghost !h-8" onClick={() => go(null)}>Close</button>
+        <button className="btn btn-secondary !h-8" disabled={step === 0} onClick={() => go(step - 1)}>Back</button>
+        <button className="btn btn-primary !h-8" onClick={() => go(last ? null : step + 1)}>{last ? 'Done' : 'Next'}</button>
+      </div>
+    </>
+  );
+}
