@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 
-export const BASE = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
+// Forgives a trailing slash or "/api/v1" pasted along with the address.
+const HOST = String(import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '').replace(/\/api\/v1$/, '');
+export const BASE = `${HOST}/api/v1`;
 const TOKEN = 'stackplay:token';
 
 export class ApiError extends Error {
@@ -30,6 +32,11 @@ export const token = {
   },
 };
 
+/** A free server sleeps when idle. Knocking as the app opens means it is up by the time it is needed. */
+export function wakeServer() {
+  if (HOST) fetch(`${BASE}/health`).catch(() => {});
+}
+
 let onExpired = () => {};
 export const whenSessionExpires = (fn: () => void) => (onExpired = fn);
 
@@ -57,7 +64,7 @@ export async function api<T = any>(path: string, options: { method?: string; bod
           ...(auth && { authorization: `Bearer ${auth}` }),
         },
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
-        signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
+        signal: AbortSignal.timeout(options.timeoutMs ?? 90_000),
       });
     } catch (cause) {
       clearTimeout(slow);

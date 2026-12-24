@@ -7,7 +7,7 @@ import '../styles/global.css';
 import { Component, lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router';
-import { messageOf, token } from '../lib/api';
+import { messageOf, token, wakeServer } from '../lib/api';
 import { restoreSession, useAuth } from '../lib/auth';
 import { toast } from '../lib/toast';
 import { Loader } from './Loader';
@@ -143,6 +143,7 @@ function App() {
   );
 }
 
+wakeServer();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
