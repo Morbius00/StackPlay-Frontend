@@ -337,7 +337,11 @@ export class Simulation {
   }
 
   private perInstance(n: GraphNode, s: State) {
-    return (n.config.capacityPerInstance * 1.5 ** s.verticalSteps) / this.slowNow(s);
+    const per = (n.config.capacityPerInstance * 1.5 ** s.verticalSteps) / this.slowNow(s);
+    // A database holds one connection for as long as a query takes, so slow queries use up the pool.
+    const pool = n.kind === 'sqlDb' ? n.config.kindConfig?.connectionPool : undefined;
+    const seconds = (n.config.baseLatencyMs * this.slowNow(s)) / 1000;
+    return pool && seconds > 0 ? Math.min(per, pool / seconds) : per;
   }
 
   private capacityOf(n: GraphNode, s: State) {

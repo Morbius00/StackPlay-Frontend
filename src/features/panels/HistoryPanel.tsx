@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { messageOf } from '../../lib/api';
 import { repo, type Run, type Version } from '../../lib/repo';
 import { toast } from '../../lib/toast';
@@ -11,23 +11,24 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'nu
 
 /** Shows what changed since a version on the canvas; removed nodes come back as ghosts. */
 function useDiffView(designId: string) {
-  const [view, setView] = useState<{ version: Version; current: Graph; old: Graph } | null>(null);
-  const shown = useRef<Graph | null>(null);
+  const [view, setView] = useState<{ version: Version; old: Graph } | null>(null);
   // Put the current design back at once, so whatever happens next can edit it.
   const close = useCallback(() => {
-    if (shown.current) useCanvas.setState({ graph: shown.current, diff: {}, readOnly: false });
-    shown.current = null;
+    useCanvas.getState().endPreview();
     setView(null);
   }, []);
   async function open(version: Version) {
     close();
-    const old = await repo.versionGraph(designId, version.id);
+    let old;
+    try {
+      old = await repo.versionGraph(designId, version.id);
+    } catch (e) {
+      return toast(`That version could not be opened. ${messageOf(e)}`);
+    }
     if (!old) return;
-    const current = useCanvas.getState().graph;
-    const { marks, merged } = diffGraphs(old, current);
-    shown.current = current;
-    setView({ version, current, old });
-    useCanvas.setState({ graph: merged, diff: marks, readOnly: true, panelFor: null });
+    const { marks, merged } = diffGraphs(old, useCanvas.getState().graph);
+    setView({ version, old });
+    useCanvas.getState().beginPreview(merged, marks);
   }
   useEffect(() => close, [close]);
   return { view, open, close };

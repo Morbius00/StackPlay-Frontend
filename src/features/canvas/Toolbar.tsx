@@ -4,6 +4,7 @@ import { useUi } from '../../lib/ui';
 import { FRAME } from './Canvas';
 import { sim, useSim } from '../simulation/store';
 import { useCanvas } from './store';
+import { tourSteps } from './tour';
 
 const Icon = ({ d, fill }: { d: string; fill?: boolean }) => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill={fill ? 'currentColor' : 'none'} stroke={fill ? 'none' : 'currentColor'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -20,6 +21,12 @@ export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string
   const status = useSim((s) => s.status);
   const speed = useSim((s) => s.speed);
   const progress = useSim((s) => (s.snapshot ? s.snapshot.t / s.snapshot.durationSeconds : 0));
+  const canTour = useCanvas((s) => tourSteps(s.graph).length > 0);
+  // Something is failing that was done by hand or by a scenario, and can be undone.
+  const broken = useSim((s) =>
+    (s.status === 'running' || s.status === 'paused') &&
+    (Object.values(s.snapshot?.nodes ?? {}).some((n) => (n.health === 'down' && n.restartingIn === undefined) || n.slow !== undefined) ||
+      Object.values(s.snapshot?.edges ?? {}).some((e) => e.blocked && e.rate === 0)));
   const hasUsers = useCanvas((s) => s.graph.nodes.some((n) => n.kind === 'users'));
   const canUndo = useCanvas((s) => s.past.length > 0);
   const canRedo = useCanvas((s) => s.future.length > 0);
@@ -51,6 +58,7 @@ export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string
             <button key={s} className={`btn !h-8 !px-2 mono ${speed === s ? 'bg-ink-700 !text-bone-50' : 'btn-ghost !text-slate-400'}`} aria-pressed={speed === s} onClick={() => sim.setSpeed(s)}>{s}x</button>
           ))}
         </div>
+        {broken && <button className="btn btn-secondary !h-8 !px-2" onClick={() => sim.inject({ type: 'restoreAll', quick: true })}>Restore all</button>}
         {!readOnly && (
           <>
             <span className="mx-1 h-5 w-px bg-line max-md:hidden" />
@@ -66,9 +74,9 @@ export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string
 
         {running && <span className="absolute bottom-0 left-4 right-4 h-px"><span className="block h-px bg-ok" style={{ width: `${progress * 100}%` }} /></span>}
         {view && (
-          <div className="popover absolute right-0 top-[calc(100%+8px)] w-60 space-y-3 p-3">
+          <div className="popover absolute right-0 top-[calc(100%+8px)] w-72 space-y-3 p-3">
             {([
-              ['Status bar', !prefs.hideGuide, (v: boolean) => prefs.set({ hideGuide: !v })],
+              ['Run log', !prefs.hideGuide, (v: boolean) => prefs.set({ hideGuide: !v })],
               ['Lower effects', prefs.lowEffects, (v: boolean) => prefs.set({ lowEffects: v })],
               ['Reduce motion', prefs.motion === 'reduced', (v: boolean) => prefs.set({ motion: v ? 'reduced' : 'system' })],
               ['Colour-blind colours', prefs.safeColours, (v: boolean) => prefs.set({ safeColours: v })],
@@ -78,10 +86,20 @@ export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string
                 <button role="switch" aria-checked={on} aria-label={label} className="toggle" onClick={() => set(!on)} />
               </div>
             ))}
+            <ul className="small flex items-center justify-between border-t border-line-soft pt-3 text-slate-400" aria-label="Legend">
+              <li className="flex items-center gap-1.5"><span className="key-request" />Request</li>
+              <li className="flex items-center gap-1.5"><span className="key-reply" />Response</li>
+              <li className="flex items-center gap-1.5"><span className="key-failed" />Error</li>
+            </ul>
+            {canTour && (
+              <button className="btn btn-secondary !h-8 w-full" onClick={() => { setView(false); if (running) sim.pause(); useCanvas.setState({ tour: 0, panelFor: null, info: null }); }}>
+                Walkthrough
+              </button>
+            )}
           </div>
         )}
       </div>
-      {!hasUsers && <p className="small popover px-3 py-1">Add a Users node to run traffic.</p>}
+      {!hasUsers && <p className="users-tip small popover px-3 py-1">Add a Users node to run traffic.</p>}
     </div>
   );
 }

@@ -1,7 +1,12 @@
-/** One strip under the canvas that says, in plain words, what is happening now. */
-import { useEffect } from 'react';
+/**
+ * The log under the canvas: what happened during the run, and what is happening now.
+ * The walk-through, when someone starts it, is its own card at the top.
+ */
+import { useEffect, useRef } from 'react';
 import { useUi } from '../../lib/ui';
-import { sim, useSim } from '../simulation/store';
+import { clock } from '../simulation/hints';
+import { useSim } from '../simulation/store';
+import type { EventType } from '../simulation/types';
 import { EXPLAIN } from './explain';
 import { useCanvas } from './store';
 import { tourSteps } from './tour';
@@ -10,22 +15,29 @@ export function Guide() {
   const graph = useCanvas((s) => s.graph);
   const tour = useCanvas((s) => s.tour);
   const hidden = useUi((s) => s.hideGuide);
+  if (!graph.nodes.length) return null;
   // A walk-through that is already open stays until it is finished or closed.
-  if (!graph.nodes.length || (hidden && tour === null)) return null;
+  if (tour !== null) return <div className="tour popover"><Tour step={tour} /></div>;
+  if (!hidden) return <Log />;
   return (
-    <div className="guide popover">
-      {tour === null ? <Narrator /> : <Tour step={tour} />}
-    </div>
+    <button className="log-tab popover mono enter" onClick={() => useUi.getState().set({ hideGuide: false })}>
+      <span aria-hidden="true">▴</span> Show log
+    </button>
   );
 }
 
-function Narrator() {
+const EVENT_TONE: Partial<Record<EventType, string>> = { fail: 'text-bad', breaker: 'text-warn', recover: 'text-ok' };
+
+function Log() {
   const graph = useCanvas((s) => s.graph);
   const readOnly = useCanvas((s) => s.readOnly);
   const status = useSim((s) => s.status);
+  const events = useSim((s) => s.events);
+  const now = useSim((s) => Math.floor(s.snapshot?.t ?? 0));
   const nodes = useSim((s) => s.snapshot?.nodes);
   const live = status === 'running' || status === 'paused';
   const cut = useSim((s) => (live ? graph.edges.find((e) => s.snapshot?.edges[e.id]?.blocked && s.snapshot.edges[e.id]!.rate === 0) : undefined));
+  const list = useRef<HTMLDivElement>(null);
   const nameOf = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id;
   const canTour = tourSteps(graph).length > 0;
 
@@ -36,7 +48,6 @@ function Narrator() {
   const over = find((m) => m.health === 'overloaded');
   const slow = find((m) => m.slow !== undefined);
   const busy = find((m) => m.health === 'strained');
-  const broken = !!(down || slow || cut);
   // A load balancer stops sending to a dead target when it has another one to use.
   const routedAround = !!down && graph.edges.filter((e) => e.target === down.id).every((e) =>
     ['loadBalancer', 'apiGateway'].includes(graph.nodes.find((n) => n.id === e.source)?.kind ?? '') &&
@@ -44,10 +55,13 @@ function Narrator() {
   const tone = status === 'idle' || status === 'finished' || !canTour ? 'rest' : down || over || cut ? 'bad' : starting || slow || busy ? 'warn' : 'ok';
   // Changes with the situation, not with every tick of a countdown.
   const situation = `${tone}:${(down ?? cut ?? starting ?? over ?? slow ?? busy)?.id ?? status}`;
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [events.length, situation, status]);
 
   const text = !canTour ? 'Connect Users to a component, then press Run to send requests.'
-    : status === 'idle' ? 'Press Run to send requests through this system. Hover over a component and press i for details.'
-    : status === 'finished' ? 'The run has ended. The Coach tab says what happened. Press Run to try again.'
+    : status === 'idle' ? 'Press Run to send requests through this system. Hover over a component, then over its i for details.'
+    : status === 'finished' ? 'Run finished. See the Coach tab, or press Run to try again.'
     : down && routedAround ? `${down.label} is down, so traffic is rerouted to healthy targets. Select it and press Restore.`
     : down ? `${down.label} is down, so dependent requests are failing. Select it and press Restore.`
     : cut ? `The link from ${nameOf(cut.source)} to ${nameOf(cut.target)} is severed. Press Restore all to recover.`
@@ -57,32 +71,30 @@ function Narrator() {
     : busy ? `${busy.label} is nearing capacity. More traffic could saturate it.`
     : 'All systems healthy. Requests flow along the arrows and responses return.';
 
+  const line = (at: number | null, body: React.ReactNode, key: React.Key) => (
+    <p key={key} className="flex gap-3">
+      <span className="w-10 flex-none text-slate-500">{at === null ? '--:--' : clock(at)}</span>
+      <span className="min-w-0 flex-1">{body}</span>
+    </p>
+  );
+
   return (
-    <>
-      <p className="small flex min-w-0 flex-1 items-start gap-2.5 text-bone-100" role="status">
-        <span className="state-dot mt-1.5" data-state={tone} aria-hidden="true" />
-        <span key={situation} className="enter">
-          {status === 'paused' && <span className="text-warn">Paused. Press play to see changes. </span>}
-          {text}
+    <div className="logs mono enter">
+      <button className="logs-hide" aria-label="Hide run log" title="Hide the log" onClick={() => useUi.getState().set({ hideGuide: true })}>Hide ▾</button>
+      <div ref={list} className="logs-lines" role="log" aria-label="Run log" tabIndex={0}>
+      {status !== 'idle' && line(0, <span className="text-slate-400">Run started</span>, 'start')}
+      {events.slice(-100).map((e, i) => line(e.atSecond, <span className={EVENT_TONE[e.type] ?? 'text-slate-300'}>{e.text}</span>, `${e.atSecond}:${i}:${e.text}`))}
+      {line(status === 'idle' ? null : now, (
+        <span className="flex items-start gap-2 text-bone-100">
+          <span className="state-dot mt-1.5" data-state={tone} aria-hidden="true" />
+          <span key={situation} className="enter">
+            {status === 'paused' && <span className="text-warn">Paused. Press play to see changes. </span>}
+            {text}
+          </span>
         </span>
-      </p>
-      {status !== 'idle' && (
-        <ul className="small flex flex-none items-center gap-3 text-slate-300" aria-label="Legend">
-          <li className="flex items-center gap-1.5"><span className="key-request" />Request</li>
-          <li className="flex items-center gap-1.5"><span className="key-reply" />Response</li>
-          <li className="flex items-center gap-1.5"><span className="key-failed" />Error</li>
-        </ul>
-      )}
-      <div className="flex flex-none gap-2">
-        {live && broken && <button className="btn btn-secondary !h-8" onClick={() => sim.inject({ type: 'restoreAll', quick: true })}>Restore all</button>}
-        {canTour && (
-          <button className="btn btn-secondary !h-8" onClick={() => { if (status === 'running') sim.pause(); useCanvas.setState({ tour: 0, panelFor: null, info: null }); }}>
-            Walkthrough
-          </button>
-        )}
-        <button className="btn btn-ghost btn-icon !h-8" aria-label="Close status bar" title="Close. Turn it back on from View." onClick={() => useUi.getState().set({ hideGuide: true })}>×</button>
+      ), 'now')}
       </div>
-    </>
+    </div>
   );
 }
 

@@ -11,7 +11,7 @@ import { edgeCurve, toPath } from '../canvas/geometry';
 import { newNode } from '../canvas/catalog';
 import { Simulation } from '../simulation/engine';
 import type { Snapshot } from '../simulation/types';
-import { HEAD_X, STREAK_H, STREAK_W, streak } from './streak';
+import { depths, drawBeams, HOP } from './beam';
 
 export type Spec = [id: string, kind: NodeKind, label: string, x: number, y: number, instances?: number, capacity?: number];
 
@@ -82,14 +82,15 @@ export function MiniSim({ graph, scenario, width, height, build, label, onSnapsh
     const colours = { line: colour('--line-strong'), ok: colour('--beam-reply'), bad: colour('--beam-failed'), request: colour('--beam-request') };
 
     const beams = glass
-      ? { request: streak('#9cb4ff'), reply: streak('#e8eeff'), failed: streak(colours.bad) }
-      : { request: streak(colours.request), reply: streak(colours.ok), failed: streak(colours.bad) };
+      ? { request: '#8ea6ff', reply: '#c9d4ff', failed: colours.bad }
+      : { request: colours.request, reply: colours.ok, failed: colours.bad };
+    const depth = depths(graph.nodes, graph.edges);
     let engine = new Simulation(graph, scenario);
     let visible = true;
     let frame = 0;
     let last = 0;
     let owed = 0;
-    let phase = 0;
+    let clock = 0;
     let buildClock = 0;
     const observer = new IntersectionObserver(([entry]) => (visible = entry!.isIntersecting));
     observer.observe(box.current!);
@@ -130,25 +131,12 @@ export function MiniSim({ graph, scenario, width, height, build, label, onSnapsh
         c.stroke();
         const m = latest.current?.edges[e.id];
         if (!m || m.rate < 0.5 || reduced) continue;
-        // The same beams as the canvas: blue for a request, green for its reply, red for a failure.
-        const count = Math.max(1, Math.min(4, Math.round(path.length / 90)));
-        const failures = m.droppedRate > m.rate * 0.03 ? Math.max(1, Math.round(count * Math.min(1, m.droppedRate / m.rate))) : 0;
-        const beam = (s: number, back: boolean, image: HTMLCanvasElement) => {
-          const p = path.at(s);
-          const side = back ? -4 : 4;
-          c.save();
-          c.translate(p.x - Math.sin(p.angle) * side, p.y + Math.cos(p.angle) * side);
-          c.rotate(back ? p.angle + Math.PI : p.angle);
-          c.globalAlpha = Math.max(0, Math.min(1, s / 14, (path.length - s) / 14)) * (on ? 1 : 0.15);
-          c.globalCompositeOperation = 'lighter';
-          c.drawImage(image, -HEAD_X, -STREAK_H / 2, STREAK_W, STREAK_H);
-          c.restore();
-        };
-        for (let i = 0; i < count; i++) {
-          const along = (phase + (i * path.length) / count) % path.length;
-          beam(along, false, beams.request);
-          beam(path.length - along, true, i < failures ? beams.failed : beams.reply);
-        }
+        const health = latest.current?.nodes[e.target]?.health;
+        drawBeams(c, path, {
+          clock, depth: depth.get(e.source) ?? 0, colours: beams, strength: on ? 1 : 0.15,
+          duration: HOP * (health === 'overloaded' ? 1.9 : health === 'strained' ? 1.4 : 1),
+          failing: m.droppedRate / m.rate,
+        });
       }
     };
 
@@ -168,7 +156,7 @@ export function MiniSim({ graph, scenario, width, height, build, label, onSnapsh
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0);
       last = now;
       if (!visible || document.hidden) return;
-      phase += 150 * dt;
+      clock += dt;
       if (build) {
         buildClock = (buildClock + dt) % (graph.nodes.length * 0.9 + 3);
         const next = Math.min(graph.nodes.length, 1 + Math.floor(buildClock / 0.9));

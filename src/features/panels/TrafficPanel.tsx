@@ -26,7 +26,11 @@ export function curve(traffic: Traffic, width: number, height: number, samples =
 
 const POINTS = 12;
 
-function Draw({ traffic }: { traffic: Traffic }) {
+/** A starting shape for a hand-drawn curve. */
+export const drawnPoints = (traffic: Traffic) =>
+  Array.from({ length: POINTS }, (_, i) => ({ t: (i / (POINTS - 1)) * traffic.durationSeconds, users: Math.round(traffic.peakUsers * (0.2 + 0.6 * Math.sin((i / (POINTS - 1)) * Math.PI))) }));
+
+export function Draw({ traffic, onChange }: { traffic: Traffic; onChange: (points: NonNullable<Traffic['points']>) => void }) {
   const drawing = useRef(false);
   const points = traffic.points ?? [];
   function paint(e: React.PointerEvent<SVGSVGElement>) {
@@ -34,7 +38,7 @@ function Draw({ traffic }: { traffic: Traffic }) {
     const i = Math.round(((e.clientX - box.left) / box.width) * (POINTS - 1));
     if (i < 0 || i >= POINTS) return;
     const users = Math.round(Math.max(0, Math.min(1, 1 - (e.clientY - box.top) / box.height)) * traffic.peakUsers);
-    useSim.getState().setTraffic({ points: points.map((p, n) => (n === i ? { ...p, users } : p)) });
+    onChange(points.map((p, n) => (n === i ? { ...p, users } : p)));
   }
   return (
     <svg
@@ -73,7 +77,7 @@ export function ScenarioList({ scenarios }: { scenarios: ScenarioChoice[] }) {
   );
 }
 
-export function TrafficPanel({ scenarios }: { scenarios?: ScenarioChoice[] }) {
+export function TrafficPanel({ scenarios, mine }: { scenarios?: ScenarioChoice[]; mine?: React.ReactNode }) {
   const traffic = useSim((s) => s.traffic);
   const set = useSim((s) => s.setTraffic);
   const status = useSim((s) => s.status);
@@ -82,7 +86,7 @@ export function TrafficPanel({ scenarios }: { scenarios?: ScenarioChoice[] }) {
 
   function choose(kind: Traffic['kind']) {
     const points = kind === 'custom' && !traffic.points?.length
-      ? Array.from({ length: POINTS }, (_, i) => ({ t: (i / (POINTS - 1)) * traffic.durationSeconds, users: Math.round(traffic.peakUsers * (0.2 + 0.6 * Math.sin((i / (POINTS - 1)) * Math.PI))) }))
+      ? drawnPoints(traffic)
       : traffic.points;
     set({ kind, points });
   }
@@ -119,7 +123,7 @@ export function TrafficPanel({ scenarios }: { scenarios?: ScenarioChoice[] }) {
             </button>
           ))}
         </div>
-        {traffic.kind === 'custom' && <div className="mt-2"><Draw traffic={traffic} /></div>}
+        {traffic.kind === 'custom' && <div className="mt-2"><Draw traffic={traffic} onChange={(points) => set({ points })} /></div>}
       </section>
 
       <section className="space-y-3">
@@ -129,9 +133,11 @@ export function TrafficPanel({ scenarios }: { scenarios?: ScenarioChoice[] }) {
         <p className="small text-slate-400">A read only looks something up. A write saves something, which is harder work.</p>
       </section>
 
+      {mine}
+
       {scenarios && scenarios.length > 0 && (
         <section>
-          <p className="label mb-2">Scenarios</p>
+          <p className="label mb-2">{mine ? 'Built-in scenarios' : 'Scenarios'}</p>
           <ScenarioList scenarios={scenarios} />
         </section>
       )}

@@ -9,8 +9,8 @@ import { HeroBackground } from './landing/HeroBackground';
 
 const PERKS: [string, string][] = [
   ['Designs that follow you', 'Open your work on any device, with every run and every version.'],
-  ['Share a link', 'Send a design to a teammate or a friend, read only.'],
-  ['An AI coach', 'It explains what broke and why. It never changes your design.'],
+  ['Build together', 'Design with teammates live, and choose who can edit or only view.'],
+  ['Stacky, your AI coach', 'It explains what broke and why. It never changes your design.'],
 ];
 
 /** 0 to 3: long enough, mixed case or a number, and a symbol or a long phrase. */
@@ -20,6 +20,8 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const navigate = useNavigate();
   const location = useLocation();
   const from: string = location.state?.from ?? '/workspace';
+  /** Sent here from a page that needs an account. */
+  const gated = !!location.state?.from;
   const [form, setForm] = useState({ email: '', password: '', displayName: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,8 +32,6 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   useEffect(() => setError(''), [mode]);
 
   const leave = () => {
-    // The last-opened design lives in this browser; after signing in the account's work comes first.
-    localStorage.removeItem('stackplay:last');
     navigate(from, { replace: true });
   };
 
@@ -82,7 +82,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
 
         <form onSubmit={submit} className="auth-card enter relative w-full">
           <h2 className="text-[24px] font-medium leading-8 tracking-[-0.02em] text-bone-50">{signup ? 'Create your account' : 'Sign in'}</h2>
-          <p className="small mt-1 text-slate-400">{signup ? 'Keep your designs on any device and ask the AI coach.' : 'Welcome back. Your designs are waiting.'}</p>
+          <p className="small mt-1 text-slate-400">{gated ? 'You need an account to build, fork or collaborate. Exploring the ready-made designs does not.' : signup ? 'Keep your designs on any device and ask the AI coach.' : 'Welcome back. Your designs are waiting.'}</p>
           <div className="mt-7 space-y-4">
             {signup && field('Name', 'displayName', 'text', 'name')}
             {field('Email', 'email', 'email', 'email')}
@@ -106,8 +106,9 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
           <button className="btn btn-primary auth-submit mt-6 w-full" disabled={busy}>{busy ? 'One moment…' : <>{signup ? 'Create account' : 'Sign in'} <span aria-hidden="true">→</span></>}</button>
           <p className="small mt-5 text-center text-slate-400">
             {signup ? 'Already have an account? ' : 'New here? '}
-            <Link to={signup ? '/login' : '/signup'} state={{ from }} className="text-bone-100 underline underline-offset-4">{signup ? 'Sign in' : 'Create an account'}</Link>
+            <Link to={signup ? '/login' : '/signup'} state={{ from: location.state?.from }} className="text-bone-100 underline underline-offset-4">{signup ? 'Sign in' : 'Create an account'}</Link>
           </p>
+          {gated && <p className="small mt-2 text-center"><Link to="/explore" className="text-slate-400 underline underline-offset-4 hover:text-bone-100">Keep exploring without an account</Link></p>}
         </form>
       </main>
       {offer > 0 && (

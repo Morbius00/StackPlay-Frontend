@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { emptyGraph, type Graph, type GraphNode, type NodeConfig, type NodeKind } from '../../shared/graph';
 import { LIMITS } from '../../shared/limits';
+import { applyOps, type Op } from '../../shared/ops';
 import { toast } from '../../lib/toast';
 import { newNode } from './catalog';
 
@@ -17,6 +18,10 @@ interface CanvasState {
   future: Graph[];
   locked: string[];
   readOnly: boolean;
+  /** The real design while an older version is being shown over it. */
+  held: Graph | null;
+  /** Other people may be editing, so new ids must not collide with theirs. */
+  shared: boolean;
   panelFor: string | null;
   highlight: string | null;
   /** The component the pointer is over: its links light up and the rest of the canvas quietens. */
@@ -35,7 +40,7 @@ interface CanvasState {
   checkpoint: () => void;
   move: (positions: Record<string, { x: number; y: number }>) => void;
   select: (ids: string[], edgeIds?: string[]) => void;
-  addNode: (kind: NodeKind, x: number, y: number, spliceEdge?: string) => string | null;
+  addNode: (kind: NodeKind, x: number, y: number, spliceEdge?: string, name?: string) => string | null;
   connect: (source: string, target: string) => boolean;
   remove: (ids: string[], edgeIds?: string[]) => void;
   setConfig: (id: string, patch: Partial<NodeConfig>) => void;
@@ -46,7 +51,13 @@ interface CanvasState {
   toggleLock: (ids: string[]) => void;
   undo: () => void;
   redo: () => void;
+  beginPreview: (graph: Graph, marks: CanvasState['diff']) => void;
+  endPreview: () => void;
+  /** Other people's changes, with `mine` (not yet seen by the server) on top. */
+  applyRemote: (remote: Op[], mine: Op[]) => void;
 }
+
+const randomTail = () => Math.random().toString(36).slice(2, 6);
 
 const freshId = (base: string, taken: Set<string>) => {
   let id = base;
@@ -64,6 +75,8 @@ export const useCanvas = create<CanvasState>((set, get) => ({
   future: [],
   locked: [],
   readOnly: false,
+  held: null,
+  shared: false,
   panelFor: null,
   highlight: null,
   hovered: null,
@@ -74,7 +87,7 @@ export const useCanvas = create<CanvasState>((set, get) => ({
   tour: null,
 
   load: (graph, readOnly = false) =>
-    set((s) => ({ loads: s.loads + 1, graph: structuredClone(graph), readOnly, past: [], future: [], selected: [], selectedEdges: [], locked: [], panelFor: null, diff: {}, highlight: null, info: null, tour: null, version: 0 })),
+    set((s) => ({ loads: s.loads + 1, graph: structuredClone(graph), readOnly, held: null, shared: false, past: [], future: [], selected: [], selectedEdges: [], locked: [], panelFor: null, diff: {}, highlight: null, info: null, tour: null, version: 0 })),
 
   checkpoint: () => set((s) => ({ past: [...s.past.slice(-49), s.graph], future: [] })),
 
@@ -97,14 +110,15 @@ export const useCanvas = create<CanvasState>((set, get) => ({
 
   select: (selected, selectedEdges = []) => set({ selected, selectedEdges }),
 
-  addNode: (kind, x, y, spliceEdge) => {
+  addNode: (kind, x, y, spliceEdge, name) => {
     const { graph, readOnly, edit } = get();
     if (readOnly) return null;
     if (graph.nodes.length >= LIMITS.graph.maxNodes) {
       toast(`A design can have at most ${LIMITS.graph.maxNodes} nodes.`);
       return null;
     }
-    const node = newNode(kind, x, y, graph.nodes);
+    const node = newNode(kind, x, y, graph.nodes, name);
+    if (get().shared) node.id = `${node.id}-${randomTail()}`;
     edit((g) => {
       const edge = g.edges.find((e) => e.id === spliceEdge);
       let edges = g.edges;
@@ -180,7 +194,7 @@ export const useCanvas = create<CanvasState>((set, get) => ({
     const taken = new Set(graph.nodes.map((n) => n.id));
     const map = new Map<string, string>();
     const nodes: GraphNode[] = clipboard.nodes.map((n) => {
-      const id = freshId(n.id, taken);
+      const id = freshId(get().shared ? `${n.id.slice(0, 55)}-${randomTail()}` : n.id, taken);
       taken.add(id);
       map.set(n.id, id);
       return { ...structuredClone(n), id, position: { x: n.position.x + 40, y: n.position.y + 40 } };
@@ -221,5 +235,16 @@ export const useCanvas = create<CanvasState>((set, get) => ({
       const next = s.future[0];
       if (!next || s.readOnly) return s;
       return { graph: next, past: [...s.past, s.graph], future: s.future.slice(1), version: s.version + 1, panelFor: null };
+    }),
+
+  beginPreview: (graph, diff) => set((s) => ({ held: s.held ?? s.graph, graph, diff, readOnly: true, panelFor: null })),
+  endPreview: () => set((s) => (s.held ? { graph: s.held, held: null, diff: {}, readOnly: false } : s)),
+
+  // Undo points get the remote changes too, so undo only ever takes back your own.
+  applyRemote: (remote, mine) =>
+    set((s) => {
+      const apply = (g: Graph) => applyOps(g, remote);
+      const current = applyOps(apply(s.held ?? s.graph), mine);
+      return { ...(s.held ? { held: current } : { graph: current }), past: s.past.map(apply), future: s.future.map(apply) };
     }),
 }));

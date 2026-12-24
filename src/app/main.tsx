@@ -4,12 +4,16 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@xyflow/react/dist/base.css';
 import '../styles/global.css';
 
-import { Component, lazy, StrictMode, Suspense, useEffect } from 'react';
+import { Component, lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router';
+import { messageOf, token } from '../lib/api';
 import { restoreSession, useAuth } from '../lib/auth';
+import { toast } from '../lib/toast';
+import { Loader } from './Loader';
 import { useReducedMotion, useUi } from '../lib/ui';
 import Landing from '../pages/Landing';
+import { RequireAuth } from './RequireAuth';
 import { Dialog, ServerBanner, Toasts, TopBar } from './ui';
 
 const Studio = lazy(() => import('../pages/Studio'));
@@ -17,24 +21,65 @@ const Explore = lazy(() => import('../pages/Explore'));
 const Workspace = lazy(() => import('../pages/Workspace'));
 const Auth = lazy(() => import('../pages/Auth'));
 const Docs = lazy(() => import('../pages/Docs'));
+const Welcome = lazy(() => import('../pages/Welcome'));
+const Profile = lazy(() => import('../pages/Profile'));
 
-class Boundary extends Component<{ children: React.ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
+class Boundary extends Component<{ children: React.ReactNode; at: string }, { failed: Error | null }> {
+  state = { failed: null as Error | null };
+  static getDerivedStateFromError(failed: Error) {
+    return { failed };
+  }
+  componentDidCatch(error: Error) {
+    console.error('screen failed', error);
+  }
+  componentDidUpdate(before: { at: string }) {
+    // Going somewhere else is a fresh start.
+    if (this.state.failed && before.at !== this.props.at) this.setState({ failed: null });
   }
   render() {
     if (!this.state.failed) return this.props.children;
+    // A page's code did not download: the connection dropped, or a new version was released.
+    const download = /dynamically imported module|importing a module script|module script failed/i.test(this.state.failed.message);
     return (
       <div className="grid h-full place-items-center px-4 text-center">
         <div>
-          <h1 className="h3">Something broke on this screen</h1>
-          <p className="mt-2">Your saved work is safe. Reload to carry on.</p>
+          <h1 className="h3">{download ? 'This page did not load' : 'Something broke on this screen'}</h1>
+          <p className="mt-2">{download ? 'Check your connection, then reload. There may also be a newer version of Stackplay.' : 'Your saved work is safe. Reload to carry on.'}</p>
           <button className="btn btn-primary mt-4" onClick={() => location.reload()}>Reload</button>
         </div>
       </div>
     );
   }
+}
+
+/** Resets the boundary when the address changes. */
+function Guard({ children }: { children: React.ReactNode }) {
+  return <Boundary at={useLocation().pathname}>{children}</Boundary>;
+}
+
+/** Anything no screen handled still reaches the person, not only the console. */
+window.addEventListener('unhandledrejection', (event) => {
+  if (event.reason?.name !== 'AbortError') toast(messageOf(event.reason));
+});
+
+/** The playground is entered through a project. Only "new" opens a blank one directly. */
+function Playground() {
+  const [params] = useSearchParams();
+  return params.has('new') ? <Studio mode="playground" /> : <Navigate to="/workspace" replace />;
+}
+
+/**
+ * The front door and the sign-in pages are for visitors. Whoever arrives already
+ * signed in goes straight to their workspace. Signing in while on the page does
+ * not count, so the sign-in screen can finish what it is doing.
+ */
+function Visitors({ children }: { children: React.ReactNode }) {
+  const [arrivedWithSession] = useState(() => !!token.get());
+  const user = useAuth((s) => s.user);
+  const ready = useAuth((s) => s.ready);
+  if (!arrivedWithSession) return children;
+  if (!ready) return <Loader fill label="Signing you in…" />;
+  return user ? <Navigate to="/workspace" replace /> : children;
 }
 
 function NotFound() {
@@ -63,23 +108,26 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Boundary>
-        <Suspense fallback={null}>
+      <Guard>
+        <Suspense fallback={<Loader fill />}>
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route path="/" element={<Visitors key="home"><Landing /></Visitors>} />
             <Route path="/explore" element={<Explore />} />
             <Route path="/explore/:slug" element={<Studio mode="preset" />} />
-            <Route path="/playground" element={<Studio mode="playground" />} />
-            <Route path="/a/:id" element={<Studio mode="own" />} />
-            <Route path="/s/:slug" element={<Studio mode="shared" />} />
-            <Route path="/workspace" element={<Workspace />} />
-            <Route path="/login" element={<Auth mode="login" />} />
-            <Route path="/signup" element={<Auth mode="signup" />} />
+            <Route path="/playground" element={<RequireAuth><Playground /></RequireAuth>} />
+            <Route path="/a/:id" element={<RequireAuth><Studio mode="own" /></RequireAuth>} />
+            <Route path="/s/:slug" element={<RequireAuth><Studio mode="shared" /></RequireAuth>} />
+            <Route path="/workspace" element={<RequireAuth><Workspace /></RequireAuth>} />
+            <Route path="/workspace/:id" element={<RequireAuth><Workspace /></RequireAuth>} />
+            <Route path="/login" element={<Visitors key="auth"><Auth mode="login" /></Visitors>} />
+            <Route path="/signup" element={<Visitors key="auth"><Auth mode="signup" /></Visitors>} />
+            <Route path="/welcome" element={<RequireAuth><Welcome /></RequireAuth>} />
+            <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
             <Route path="/docs" element={<Docs />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
-      </Boundary>
+      </Guard>
       {expired && (
         <Dialog title="Your session ended" onClose={() => useAuth.setState({ expired: false })}>
           <p>Sign in again to keep saving to your account. What is on the canvas is still on this device.</p>

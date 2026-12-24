@@ -35,8 +35,9 @@ export const DESCRIPTIONS: Record<NodeKind, string> = {
   mapsService: 'Someone else’s service with a fixed limit.',
 };
 
-export function newNode(kind: NodeKind, x: number, y: number, existing: GraphNode[]): GraphNode {
-  const same = existing.filter((n) => n.kind === kind).length;
+export function newNode(kind: NodeKind, x: number, y: number, existing: GraphNode[], name?: string): GraphNode {
+  const label = name ?? NODE_NAMES[kind];
+  const same = name ? existing.filter((n) => n.label === name || n.label.startsWith(`${name} `)).length : existing.filter((n) => n.kind === kind).length;
   let i = 1;
   const taken = new Set(existing.map((n) => n.id));
   const base = kind.toLowerCase();
@@ -44,7 +45,7 @@ export function newNode(kind: NodeKind, x: number, y: number, existing: GraphNod
   return {
     id: `${base}-${i}`,
     kind,
-    label: same ? `${NODE_NAMES[kind]} ${same + 1}` : NODE_NAMES[kind],
+    label: same ? `${label} ${same + 1}` : label,
     position: { x: Math.round(x / 8) * 8, y: Math.round(y / 8) * 8 },
     config: defaultConfigOf(kind),
   };

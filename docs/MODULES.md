@@ -14,7 +14,7 @@ All paths are under `src/`.
 | --- | --- |
 | `Landing.tsx` | `/` |
 | `Explore.tsx` | `/explore` |
-| `Studio.tsx` | `/playground`, `/a/:id`, `/explore/:slug`, `/s/:slug` |
+| `Studio.tsx` | `/playground?new`, `/a/:id`, `/explore/:slug`, `/s/:slug` |
 | `Workspace.tsx` | `/workspace` |
 | `Auth.tsx` | `/login`, `/signup` |
 | `Docs.tsx` | `/docs` |

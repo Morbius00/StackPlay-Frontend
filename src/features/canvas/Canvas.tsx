@@ -3,9 +3,11 @@ import {
   type Edge, type Node, type OnEdgesChange, type OnNodesChange, type ReactFlowInstance,
 } from '@xyflow/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { sendCursor } from '../../lib/live';
 import { useReducedMotion, useUi } from '../../lib/ui';
 import { NODE_KINDS, type GraphNode, type NodeKind } from '../../shared/graph';
 import { BeamLayer } from '../effects/BeamLayer';
+import { Presence } from './Collaborators';
 import { sim, useSim } from '../simulation/store';
 import { EdgeView } from './EdgeView';
 import { edgeCurve, NODE, toPath } from './geometry';
@@ -17,8 +19,10 @@ import { useCanvas } from './store';
 
 const nodeTypes = { sp: NodeView };
 const edgeTypes = { sp: EdgeView };
-export const FRAME = { padding: { top: '88px', bottom: '120px', left: '48px', right: '48px' }, maxZoom: 1.1, duration: 400 } as const;
+export const FRAME = { padding: { top: '88px', bottom: '132px', left: '48px', right: '48px' }, maxZoom: 1.1, duration: 400 } as const;
 export const DRAG_TYPE = 'application/stackplay-node';
+/** The service or block name, when it differs from the kind's own. */
+export const DRAG_NAME = 'application/stackplay-name';
 
 /** React Flow keeps measurements on the object, so reuse it while nothing changed. */
 const cache = new WeakMap<GraphNode, Node>();
@@ -117,7 +121,8 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       }
       return false;
     });
-    useCanvas.getState().addNode(kind, point.x - NODE / 2, point.y - NODE / 2, onEdge?.id);
+    const name = event.dataTransfer.getData(DRAG_NAME).slice(0, 60);
+    useCanvas.getState().addNode(kind, point.x - NODE / 2, point.y - NODE / 2, onEdge?.id, name || undefined);
   }
 
   const zones = [...new Set(graph.nodes.flatMap((n) => (n.zone ? [n.zone] : [])))];
@@ -145,6 +150,8 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       }}
       onDragLeave={() => setDropping(false)}
       onDrop={drop}
+      onPointerMove={(e) => sendCursor(flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }, { snapToGrid: false }))}
+      onPointerLeave={() => sendCursor(null)}
     >
       {/* Dot grid, then light, then the React Flow lines and nodes on top. */}
       <DotGrid />
@@ -181,6 +188,9 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
         minZoom={0.2} maxZoom={2}
         onlyRenderVisibleElements={graph.nodes.length > 60}
       >
+        <ViewportPortal>
+          <Presence />
+        </ViewportPortal>
         {zones.length > 0 && (
           <ViewportPortal>
             {zones.map((zone) => {

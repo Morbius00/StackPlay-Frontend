@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { BrandMark } from '../app/BrandMark';
 import { Thumbnail } from '../app/Thumbnail';
 import { TopBar } from '../app/ui';
@@ -8,11 +8,18 @@ import { thumbOf } from '../lib/repo';
 
 const FILTERS = ['All', ...new Set(PRESETS.map((p) => CATEGORY[p.slug]!))];
 
+/** Two rows on a wide screen; "Show more" adds this many each time. */
+const STEP = 6;
+
 export default function Explore() {
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
+  // Kept in the address, so coming back from a design does not fold the list up again.
+  const [params, setParams] = useSearchParams();
+  const shown = Math.max(STEP, Number(params.get('show')) || STEP);
+  const show = (n: number) => setParams(n > STEP ? { show: String(n) } : {}, { replace: true, preventScrollReset: true });
   const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f, f === 'All' ? PRESETS.length : PRESETS.filter((p) => CATEGORY[p.slug] === f).length])), []);
   // The category menu closes on Escape, or on a click anywhere outside it.
   useEffect(() => {
@@ -38,32 +45,35 @@ export default function Explore() {
   return (
     <div className="relative overflow-x-clip">
       <div className="docs-glow" aria-hidden="true" />
-      <TopBar floating />
-      <main className="relative mx-auto max-w-[1120px] px-5 pb-24 pt-28">
-        <header className="enter max-w-[720px]">
-          <span className="docs-pill">{PRESETS.length} architectures</span>
-          <h1 className="mt-4 text-balance text-[40px] font-medium leading-[44px] tracking-[-0.03em] sm:text-[48px] sm:leading-[52px]">
-            Systems to run and <span className="font-[family-name:var(--font-accent)] font-normal italic">break</span>
-          </h1>
-          <p className="mt-3 text-[16px] leading-7">Ready-made designs from products you know. Read one, predict what fails, then send it traffic.</p>
+      <TopBar />
+      <main className="relative mx-auto max-w-[1200px] px-8 pb-24 pt-7 max-sm:px-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+        <header className="enter max-w-[690px]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="text-balance text-[32px] font-medium leading-10 tracking-[-0.03em]">
+              Systems to run and <span className="font-[family-name:var(--font-accent)] font-normal italic">break</span>
+            </h1>
+            <span className="docs-pill whitespace-nowrap">{PRESETS.length} architectures</span>
+          </div>
+          <p className="mt-3 text-[15px] leading-6">Ready-made designs from products you know. Read one, predict what fails, then send it traffic.</p>
         </header>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <label className="docs-search w-full sm:w-[300px]">
+        <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
+          <label className="docs-search w-full sm:w-[260px]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.6" /><path d="m16 16 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search, like “ride” or “cache”" aria-label="Search architectures" />
-            {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search">×</button>}
+            <input value={query} onChange={(e) => { setQuery(e.target.value); show(STEP); }} placeholder="Search, like “ride” or “cache”" aria-label="Search architectures" />
+            {query && <button type="button" className="close-btn" onClick={() => { setQuery(''); show(STEP); }} aria-label="Clear search" />}
           </label>
           <div ref={menu} className="relative">
             <button type="button" className="filter-add" aria-haspopup="true" aria-expanded={open} data-active={filter !== 'All' || undefined} onClick={() => setOpen(!open)}>
               <span className="filter-plus" aria-hidden="true">+</span>
               {filter === 'All' ? 'Category' : filter}
             </button>
-            {filter !== 'All' && <button type="button" className="filter-clear" aria-label="Clear category" onClick={() => setFilter('All')}>×</button>}
+            {filter !== 'All' && <button type="button" className="filter-clear close-btn" aria-label="Clear category" onClick={() => { setFilter('All'); show(STEP); }} />}
             {open && (
               <div className="filter-menu" role="group" aria-label="Category">
                 {FILTERS.map((f) => (
-                  <button key={f} type="button" aria-pressed={filter === f} className="filter-option" onClick={() => { setFilter(f); setOpen(false); }}>
+                  <button key={f} type="button" aria-pressed={filter === f} className="filter-option" onClick={() => { setFilter(f); setOpen(false); show(STEP); }}>
                     <span>{f}</span>
                     <span className="mono text-[12px] text-slate-500">{counts[f]}</span>
                   </button>
@@ -73,9 +83,11 @@ export default function Explore() {
           </div>
         </div>
 
-        <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((p, i) => (
-            <li key={p.slug} className="enter" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+        </div>
+
+        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {list.slice(0, shown).map((p, i) => (
+            <li key={p.slug} className="enter" style={{ animationDelay: `${(i % STEP) * 40}ms` }}>
               <Link to={`/explore/${p.slug}`} className="explore-card group" onPointerMove={follow}>
                 <div className="relative">
                   <Thumbnail thumb={thumbs[p.slug]!} className="explore-thumb aspect-[16/9] w-full [&_.thumb-flow]:opacity-0 [&_.thumb-flow]:transition-opacity group-hover:[&_.thumb-flow]:opacity-100 group-focus-visible:[&_.thumb-flow]:opacity-100" />
@@ -95,6 +107,14 @@ export default function Explore() {
             </li>
           ))}
         </ul>
+        {list.length > STEP && (
+          <div className="mt-8 flex flex-col items-center gap-2">
+            {shown < list.length
+              ? <button type="button" className="btn btn-secondary" onClick={() => show(shown + STEP)}>Show {Math.min(STEP, list.length - shown)} more</button>
+              : <button type="button" className="btn btn-ghost" onClick={() => { show(STEP); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Show fewer</button>}
+            <p className="small text-slate-400" role="status">Showing {Math.min(shown, list.length)} of {list.length}</p>
+          </div>
+        )}
         {list.length === 0 && <p className="docs-card mt-8 px-6 py-8">Nothing matches. Try “food”, “ride” or “cache”, or clear the filter.</p>}
         <p className="small mt-16 text-slate-400">{DISCLAIMER} Logos belong to their owners.</p>
       </main>

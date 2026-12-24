@@ -51,6 +51,8 @@ interface SimState {
   error: string | null;
   /** The traffic the current run started with, to tell when the settings have moved on. */
   runTraffic: Traffic | null;
+  /** The latest run this person started, so collaborators can be offered it. */
+  started: { title: string; config: ScenarioConfig; share: boolean } | null;
   setTraffic: (patch: Partial<Traffic>) => void;
   chooseScenario: (scenario: ScenarioChoice | null) => void;
 }
@@ -66,6 +68,7 @@ export const useSim = create<SimState>((set) => ({
   result: null,
   error: null,
   runTraffic: null,
+  started: null,
   setTraffic: (patch) =>
     set((s) => {
       const traffic = { ...s.traffic, ...patch };
@@ -123,7 +126,7 @@ function spawn() {
 }
 
 export const sim = {
-  start(graph: Graph, options: { loop?: boolean; config?: ScenarioConfig } = {}) {
+  start(graph: Graph, options: { loop?: boolean; config?: ScenarioConfig; quiet?: boolean } = {}) {
     const { traffic, scenario, speed } = useSim.getState();
     const config: ScenarioConfig = options.config ?? {
       traffic,
@@ -134,7 +137,7 @@ export const sim = {
     currentRun++;
     // Built-in scenarios used offline have ids the server does not know.
     running = { scenario: config, scenarioId: scenario && /^[0-9a-f-]{36}$/.test(scenario.id) ? scenario.id : null };
-    useSim.setState({ status: 'running', runTraffic: traffic, result: null, error: null, snapshot: null, history: [], events: [] });
+    useSim.setState({ started: { title: scenario?.title ?? 'a run', config, share: !options.quiet && !options.loop }, status: 'running', runTraffic: traffic, result: null, error: null, snapshot: null, history: [], events: [] });
     send({ type: 'start', graph, scenario: config, speed, runId: currentRun, loop: options.loop });
   },
   pause() {

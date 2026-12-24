@@ -20,8 +20,8 @@ npm run dev          # http://localhost:4000
 ```
 
 The dev server forwards `/api` to port 4000. The frontend also works without
-the backend: presets, the playground and saving on this device all still work.
-Accounts, sharing and the coach need the backend.
+the backend: exploring and running the presets still works.
+The playground, accounts, sharing and the coach need the backend.
 
 ## Commands
 

@@ -19,7 +19,11 @@ export function Thumbnail({ thumb, className = '' }: { thumb: Thumb; className?:
         return (
           <g key={i} fill="none">
             <path d={d} stroke="var(--line-strong)" vectorEffect="non-scaling-stroke" />
-            <path d={d} className="thumb-flow" stroke="var(--beam-reply)" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            {/* Widths are in map units, so they stay fine at any size. Links further right light later. */}
+            <g className="thumb-flow" stroke="var(--beam-reply)" style={{ '--delay': `${((a.x - Math.min(...xs)) / (box[2]! - 120)) * 1.6}s` } as React.CSSProperties}>
+              <path d={d} pathLength={100} className="thumb-glow" strokeWidth={box[2]! / 55} />
+              <path d={d} pathLength={100} className="thumb-core" strokeWidth={box[2]! / 190} />
+            </g>
           </g>
         );
       })}

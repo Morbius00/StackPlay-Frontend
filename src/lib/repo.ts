@@ -6,6 +6,7 @@ import { createStore, del, get, set, update } from 'idb-keyval';
 import { emptyGraph, graphSchema, type Graph } from '../shared/graph';
 import type { RunSummary } from '../shared/run';
 import type { ScenarioConfig } from '../shared/scenario';
+import type { ScenarioChoice } from '../features/simulation/store';
 import { api } from './api';
 import { useAuth } from './auth';
 
@@ -20,8 +21,11 @@ export interface DesignMeta {
   id: string;
   title: string;
   folderId: string | null;
+  /** null or missing means the personal workspace. */
+  workspaceId?: string | null;
   isStarred: boolean;
   isPublic: boolean;
+  createdAt?: string;
   updatedAt: string;
   lastOpenedAt: string | null;
   lastVerdict: Verdict | null;
@@ -34,6 +38,12 @@ export interface Design {
   graph: Graph;
   revision: number;
   isPublic: boolean;
+  /** 'owner' for your own; otherwise what the owner allows you. */
+  role: 'owner' | 'editor' | 'viewer';
+  ownerName?: string;
+  workspaceId?: string | null;
+  /** Workspace editors may rename the team's projects. */
+  canRename?: boolean;
 }
 
 export interface Folder {
@@ -67,7 +77,7 @@ export interface Run {
   createdAt: string;
 }
 
-interface LocalDesign extends Design {
+interface LocalDesign extends Omit<Design, 'role' | 'ownerName' | 'workspaceId' | 'canRename'> {
   folderId: string | null;
   isStarred: boolean;
   createdAt: string;
@@ -76,6 +86,7 @@ interface LocalDesign extends Design {
   deletedAt: string | null;
   versions: (Version & { graph: Graph })[];
   runs: Run[];
+  scenarios?: ScenarioChoice[];
 }
 
 type LocalFolder = Folder & { deletedAt: string | null };
@@ -162,7 +173,7 @@ const local = {
     const d = (await designs())[id];
     if (!d || d.deletedAt) return null;
     await editOne(id, (x) => (x.lastOpenedAt = now()));
-    return { id, title: d.title, graph: parseGraph(d.graph), revision: d.revision, isPublic: false };
+    return { id, title: d.title, graph: parseGraph(d.graph), revision: d.revision, isPublic: false, role: 'owner' };
   },
   save: (id: string, graph: Graph) =>
     editOne(id, (d) => {
@@ -239,7 +250,21 @@ const local = {
     });
   },
   pinRun: (id: string, runId: string, isPinned: boolean) => editOne(id, (d) => d.runs.forEach((r) => r.id === runId && (r.isPinned = isPinned))),
+  scenarios: async (id: string): Promise<ScenarioChoice[]> => (await designs())[id]?.scenarios ?? [],
+  async saveScenario(id: string, scenario: ScenarioChoice) {
+    const saved = { ...scenario, id: scenario.id || uid('sc') };
+    await editOne(id, (d) => {
+      const all = (d.scenarios ??= []);
+      const at = all.findIndex((s) => s.id === saved.id);
+      if (at < 0) all.push(saved);
+      else all[at] = saved;
+    });
+    return saved;
+  },
+  deleteScenario: (id: string, scenarioId: string) => editOne(id, (d) => (d.scenarios = d.scenarios?.filter((s) => s.id !== scenarioId))),
 };
+
+const toChoice = (s: any): ScenarioChoice => ({ id: s.id, title: s.title, story: s.story ?? '', question: s.question ?? '', config: { traffic: s.traffic, failures: s.failures ?? [], seed: s.seed ?? 1 } });
 
 const at = (id: string) => `/architectures/${encodeURIComponent(id)}`;
 
@@ -255,10 +280,10 @@ const remote = {
       ],
     };
   },
-  async create(title: string, graph: Graph = emptyGraph(), folderId: string | null = null): Promise<string> {
+  async create(title: string, graph: Graph = emptyGraph(), folderId: string | null = null, workspaceId: string | null = null): Promise<string> {
     for (let i = 1; ; i++) {
       try {
-        return (await api('/architectures', { method: 'POST', body: { title: i > 1 ? `${title} (${i})` : title, graph, folderId } })).architecture.id;
+        return (await api('/architectures', { method: 'POST', body: { title: i > 1 ? `${title} (${i})` : title, graph, folderId, workspaceId } })).architecture.id;
       } catch (error: any) {
         if (error.code !== 'duplicate_name' || i > 20) throw error;
       }
@@ -266,7 +291,7 @@ const remote = {
   },
   async open(id: string): Promise<Design | null> {
     const { architecture: a } = await api(at(id));
-    return a.readOnly ? null : { id, title: a.title, graph: parseGraph(a.graph), revision: a.revision, isPublic: a.isPublic };
+    return { id, title: a.title, graph: parseGraph(a.graph), revision: a.revision, isPublic: a.isPublic, role: a.role, ownerName: a.sharedBy, workspaceId: a.workspaceId, canRename: a.canRename };
   },
   patch: (id: string, patch: { title?: string; folderId?: string | null; isStarred?: boolean }) =>
     (async () => {
@@ -290,13 +315,22 @@ const remote = {
   addRun: (id: string, graph: Graph, summary: RunSummary, scenarioConfig: ScenarioConfig, scenarioId: string | null) =>
     api(`${at(id)}/runs`, { method: 'POST', body: { graph, summary, scenarioConfig, ...(scenarioId && { scenarioId }) } }),
   pinRun: (_id: string, runId: string, isPinned: boolean) => api(`/runs/${runId}`, { method: 'PATCH', body: { isPinned } }),
+  scenarios: async (id: string): Promise<ScenarioChoice[]> => (await api(`/scenarios?architectureId=${encodeURIComponent(id)}`)).scenarios.map(toChoice),
+  async saveScenario(id: string, { id: scenarioId, title, story, question, config }: ScenarioChoice) {
+    const body = { title, story, question, ...config };
+    const result = scenarioId
+      ? await api(`/scenarios/${scenarioId}`, { method: 'PUT', body })
+      : await api('/scenarios', { method: 'POST', body: { architectureId: id, ...body } });
+    return toChoice(result.scenario);
+  },
+  deleteScenario: (_id: string, scenarioId: string) => api(`/scenarios/${scenarioId}`, { method: 'DELETE' }),
 };
 
 const home = (id?: string) => (id ? isLocal(id) : !signedIn()) ? local : remote;
 
 export const repo = {
   list: () => home().list(),
-  create: (title: string, graph?: Graph, folderId?: string | null) => home().create(title, graph, folderId ?? null),
+  create: (title: string, graph?: Graph, folderId?: string | null, workspaceId?: string | null) => home().create(title, graph, folderId ?? null, workspaceId ?? null),
   open: (id: string) => home(id).open(id),
   patch: async (id: string, patch: { title?: string; folderId?: string | null; isStarred?: boolean }) => void (await home(id).patch(id, patch)),
   trash: async (id: string) => void (await home(id).trash(id)),
@@ -312,6 +346,10 @@ export const repo = {
   addRun: async (id: string, graph: Graph, summary: RunSummary, config: ScenarioConfig, scenarioId: string | null) =>
     void (isLocal(id) ? await local.addRun(id, graph, summary) : await remote.addRun(id, graph, summary, config, scenarioId)),
   pinRun: async (id: string, runId: string, isPinned: boolean) => void (await home(id).pinRun(id, runId, isPinned)),
+  scenarios: (id: string) => home(id).scenarios(id),
+  /** An empty scenario id means a new one. */
+  saveScenario: (id: string, scenario: ScenarioChoice) => home(id).saveScenario(id, scenario),
+  deleteScenario: async (id: string, scenarioId: string) => void (await home(id).deleteScenario(id, scenarioId)),
 };
 
 export const saveLocalGraph = (id: string, graph: Graph) => local.save(id, graph);
@@ -342,7 +380,7 @@ export async function importGuestDesigns() {
   let imported = 0;
   for (let i = 0; i < items.length; i += 20) {
     const batch = items.slice(i, i + 20);
-    const result = await api('/architectures/import', { method: 'POST', body: { folderId, items: batch.map((d) => ({ title: d.title, graph: d.graph })) } });
+    const result = await api('/architectures/import', { method: 'POST', body: { folderId, items: batch.map((d) => ({ title: d.title, graph: d.graph, scenarios: (d.scenarios ?? []).map((s) => ({ title: s.title, story: s.story, question: s.question, ...s.config })) })) } });
     imported += result.imported.length;
     const failed = new Set(result.failed.map((x: any) => x.index));
     // Only remove what the server now has (skipped ones were already there).

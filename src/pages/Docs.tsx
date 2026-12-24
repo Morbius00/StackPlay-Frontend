@@ -20,8 +20,8 @@ const SECTIONS: Section[] = [
     ['Colours', <>A component’s own colour says what kind it is. The ring around it says how it is doing: {hue('signal-ok', 'green')} healthy, {hue('signal-warn', 'amber')} strained, {hue('signal-bad', 'red')} overloaded or down.</>, 'A component’s own colour says what kind it is. The ring around it says how it is doing: green healthy, amber strained, red overloaded or down.'],
     ['Hover a component', 'Its links light up and everything not connected to it quietens, so you can follow one path through a busy design.'],
     ['The i button', 'Every component has one. It explains what the part is in everyday words.'],
-    ['Walkthrough', 'Steps through the request path one hop at a time.'],
-    ['Status bar', 'The strip under the canvas. Close it with ×, and turn it back on from View.'],
+    ['Walkthrough', 'Steps through the request path one hop at a time. Start it from View.'],
+    ['Run log', 'What happened during a run, under the canvas. Hide it with Hide, and bring it back with Show log.'],
   ] },
   { id: 'run', title: 'Run', blurb: 'Send traffic and break things.', rows: [
     ['Traffic', 'Choose how many users and what shape the traffic takes, or pick a scenario.'],
@@ -72,8 +72,8 @@ export default function Docs() {
   return (
     <div className="relative overflow-x-clip">
       <div className="docs-glow" aria-hidden="true" />
-      <TopBar floating />
-      <main className="relative mx-auto max-w-[1080px] px-5 pb-28 pt-36">
+      <TopBar />
+      <main className="relative mx-auto max-w-[1080px] px-5 pb-28 pt-12">
         <header className="enter max-w-[640px]">
           <span className="docs-pill">Docs</span>
           <h1 className="mt-5 text-balance text-[44px] font-medium leading-[48px] tracking-[-0.03em] sm:text-[56px] sm:leading-[60px]">
@@ -83,13 +83,13 @@ export default function Docs() {
           <label className="docs-search mt-8">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.6" /><path d="m16 16 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the docs" aria-label="Search the docs" />
-            {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search">×</button>}
+            {query && <button type="button" className="close-btn" onClick={() => setQuery('')} aria-label="Clear search" />}
           </label>
         </header>
 
         <div className="mt-14 grid gap-12 lg:grid-cols-[200px_minmax(0,1fr)]">
           <nav aria-label="On this page" className="hidden lg:block">
-            <ul className="sticky top-28 flex flex-col gap-1">
+            <ul className="sticky top-20 flex flex-col gap-1">
               {shown.map((s) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} data-active={active === s.id || undefined} className="docs-toc"
@@ -104,7 +104,7 @@ export default function Docs() {
           <div className="flex flex-col gap-6">
             {shown.length === 0 && <p className="docs-card px-6 py-8">Nothing matches “{query}”. Try a shorter word, like “beam” or “zone”.</p>}
             {shown.map((s) => (
-              <section key={s.id} id={s.id} className="docs-card scroll-mt-28">
+              <section key={s.id} id={s.id} className="docs-card scroll-mt-20">
                 <div className="flex items-baseline gap-4 px-6 pt-6">
                   <span className="mono text-[12px] text-slate-500">{String(SECTIONS.findIndex((x) => x.id === s.id) + 1).padStart(2, '0')}</span>
                   <div>

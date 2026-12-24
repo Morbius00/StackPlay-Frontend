@@ -6,6 +6,7 @@ import { useSim } from '../simulation/store';
 import type { NodeMetrics } from '../simulation/types';
 import { NODE_NAMES } from './catalog';
 import { InfoButton } from './InfoCard';
+import { caption, UNCOUNTED } from './settings';
 import { tourSteps } from './tour';
 import { useCanvas } from './store';
 
@@ -17,10 +18,9 @@ export const rate = (v: number) => (v >= 10_000 ? `${(v / 1000).toFixed(0)}k` : 
 export const busy = (u: number) => (u > 1.005 ? 'saturated' : `${Math.round(u * 100)}% util`);
 
 function metricLine(node: GraphNode, m: NodeMetrics | undefined) {
-  if (node.kind === 'users') return m ? `${rate(m.arrivalRate)} req/s` : 'traffic source';
-  const count = m?.instancesRunning ?? node.config.instances;
-  const copies = `${count} ${count === 1 ? 'instance' : 'instances'}`;
-  if (!m) return copies;
+  if (node.kind === 'users') return m ? `${rate(m.arrivalRate)} req/s` : caption(node);
+  if (!m) return caption(node);
+  const copies = caption({ ...node, config: { ...node.config, instances: m.instancesRunning } });
   if (m.restartingIn !== undefined) return `restarting, ${m.restartingIn}s`;
   if (m.health === 'down') return 'down';
   if (m.breaker && m.breaker !== 'closed') return m.breaker === 'open' ? 'blocking calls' : 'testing calls';
@@ -126,7 +126,7 @@ export const NodeView = memo(function NodeView({ id, selected }: NodeProps) {
           ) : orphan && !isUsers ? 'No traffic reaches this node.' : NODE_NAMES[node.kind]}
         </div>
       )}
-      {!isUsers && <Pips running={running ?? node.config.instances} starting={m?.instancesStarting ?? 0} startup={node.config.autoscaling.startupSeconds} />}
+      {!UNCOUNTED.includes(node.kind) && <Pips running={running ?? node.config.instances} starting={m?.instancesStarting ?? 0} startup={node.config.autoscaling.startupSeconds} />}
 
       <div className="sp-label absolute left-1/2 top-[104px] w-[168px] -translate-x-1/2 text-center">
         {renaming ? (

@@ -6,7 +6,7 @@
 2. One run, step by step
 3. Drawing layers
 4. Saving
-5. Guests and accounts
+5. Accounts
 
 ## 1. The big picture
 
@@ -50,16 +50,19 @@ change that file too.
 
 ## 4. Saving
 
-- Every change is written to IndexedDB within a second.
-- Signed in, the server draft is updated every 10 seconds, with a revision number.
-- If the server has a newer revision, a dialog offers **Reload** or **Save as copy**.
-- Closing the tab with unsent changes is safe: they are sent on the next open.
+- Designs that live only in this browser are written to IndexedDB within a second.
+- Server designs send each change over a WebSocket as it happens, and the server writes it about a second later.
+- Changes the server has not confirmed are kept in IndexedDB and sent on reconnect or the next open. If the server has moved on by then, they are saved as a separate design.
 
-## 5. Guests and accounts
+## 5. Accounts
 
-`lib/repo.ts` has one set of functions with two homes. Ids beginning `local-`
-live in the browser; everything else lives on the server. After signing up,
-guest designs can be imported into a folder called "Imported from guest".
+Only exploring and running the presets works without signing in. The
+playground, saved designs, share links and the workspace are wrapped in
+`app/RequireAuth.tsx`, and the API enforces the same rule.
+
+Server designs are saved and shared live by `lib/live.ts`. The browser store in
+`lib/repo.ts` (ids beginning `local-`) remains for work made before sign-in was
+required: it is offered for import into "Imported from guest" at sign-in.
 
 The token is kept in `localStorage`. It is simple and free, but any script
 running on the page could read it, so avoid adding third-party scripts.
