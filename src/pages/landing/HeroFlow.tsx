@@ -34,6 +34,10 @@ export function HeroFlow() {
 
   useEffect(() => {
     const element = canvas.current!;
+    // Held here: React empties the refs on leaving the page, while the size watcher can still fire once.
+    const host = box.current!;
+    const lit = glowCanvas.current!;
+    const mark = hub.current!;
     const c = element.getContext('2d')!;
     const pulses: Pulse[] = [];
     let width = 0;
@@ -52,8 +56,8 @@ export function HeroFlow() {
     let unit = 6;
     let time = 0;
     let mood: Mood = 'idle';
-    const backlight = createEclipse(glowCanvas.current!);
-    box.current!.toggleAttribute('data-flat', !backlight);
+    const backlight = createEclipse(lit);
+    host.toggleAttribute('data-flat', !backlight);
     const light: Light = { angle: -Math.PI / 2, slide: 0, full: 0, prism: 0, boost: 1, tint: [...MOODS.idle.tint], time: 0 };
 
     /** Where strand i is at t, counting from its outer end (in) or from the mark (out). */
@@ -222,8 +226,8 @@ export function HeroFlow() {
 
     const resize = new ResizeObserver(() => {
       const ratio = Math.min(2, devicePixelRatio);
-      width = box.current!.clientWidth;
-      height = box.current!.clientHeight;
+      width = host.clientWidth;
+      height = host.clientHeight;
       strands = width < 700 ? 7 : 11;
       pulses.length = 0;
       element.width = width * ratio;
@@ -232,25 +236,24 @@ export function HeroFlow() {
       const tall = Math.max(88, Math.min(188, height * 0.52, width * 0.3));
       unit = tall / 18.8;
       // The light's canvas reaches past the strands, so the glow has room to fade.
-      const lit = glowCanvas.current!;
       const across = Math.min(width, tall * 7);
       const down = height + 150;
       glowRatio = Math.min(1.5, devicePixelRatio);
       Object.assign(lit.style, { width: `${across}px`, height: `${down}px`, left: `${(width - across) / 2}px`, top: '-75px' });
       lit.width = across * glowRatio;
       lit.height = down * glowRatio;
-      Object.assign(hub.current!.style, { width: `${tall}px`, height: `${tall}px` });
+      Object.assign(mark.style, { width: `${tall}px`, height: `${tall}px` });
       // Start mid-flow, so the first thing seen is already moving.
       for (let i = 0; i < 150; i++) step(0.02);
       draw();
       shine(1);
     });
-    resize.observe(box.current!);
+    resize.observe(host);
     const seen = new IntersectionObserver(([entry]) => (visible = entry!.isIntersecting));
-    seen.observe(box.current!);
+    seen.observe(host);
 
     const move = (e: PointerEvent) => {
-      const r = box.current!.getBoundingClientRect();
+      const r = host.getBoundingClientRect();
       pointer.x = e.clientX - r.left;
       pointer.y = e.clientY - r.top;
       pointer.to = pointer.y > -20 && pointer.y < r.height + 20 ? 1 : 0;
@@ -258,7 +261,7 @@ export function HeroFlow() {
     };
     // The mark, the two buttons and the word "break" each give the light a mood.
     const hover: (() => void)[] = [];
-    for (const target of [hub.current!, ...(box.current!.closest('.hero')?.querySelectorAll<HTMLElement>('[data-light]') ?? [])]) {
+    for (const target of [mark, ...(host.closest('.hero')?.querySelectorAll<HTMLElement>('[data-light]') ?? [])]) {
       const set = (next: Mood) => () => {
         mood = next;
         if (next === 'break' && surge <= 0) spike.current();

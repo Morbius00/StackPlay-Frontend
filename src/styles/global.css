@@ -289,12 +289,15 @@
 .sp-node:hover > .tip, .sp-node:focus-within > .tip, .has-tip:hover > .tip, .has-tip:focus-visible > .tip { opacity: 1; visibility: visible; transition-delay: 300ms; }
 .sp-node .tip { bottom: calc(100% + 22px); left: 50%; transform: translateX(-50%); }
 
-.panel-slot { display: flex; min-height: 0; flex: none; overflow: hidden; transition: width var(--dur-base) var(--ease-out-soft); }
-.edge-tab {
-  position: absolute; z-index: 15; top: 50%; width: 16px; height: 48px; margin-top: -24px; display: grid; place-items: center;
-  background: var(--ink-850); border: 1px solid var(--line); color: var(--slate-400); font-size: 12px;
+/* In a layer, so that the "max-md:hidden" utility can still hide these on a phone. */
+@layer components {
+  .panel-slot { display: flex; min-height: 0; flex: none; overflow: hidden; transition: width var(--dur-base) var(--ease-out-soft); }
+  .edge-tab {
+    position: absolute; z-index: 15; top: 50%; width: 16px; height: 48px; margin-top: -24px; display: grid; place-items: center;
+    background: var(--ink-850); border: 1px solid var(--line); color: var(--slate-400); font-size: 12px;
+  }
+  .edge-tab:hover { color: var(--bone-100); border-color: var(--line-strong); }
 }
-.edge-tab:hover { color: var(--bone-100); border-color: var(--line-strong); }
 
 .hero-ground {
   position: absolute; inset: -48px -24px; pointer-events: none;
@@ -928,3 +931,10 @@ select.select-arrow { appearance: none; padding-right: 34px; background-image: u
 .sd-steps li[data-on] > i { border-color: transparent; background: var(--signal-focus); color: var(--ink-950); }
 @keyframes sd-pop { from { transform: scale(0); opacity: 0; } }
 @keyframes sd-draw { from { stroke-dashoffset: 100; } }
+
+/* On a phone the empty canvas has room for the question and the box, below the toolbar. */
+@media (max-width: 767px) {
+  .empty-hint { padding-top: 104px; }
+  .empty-hint svg:first-child, .empty-hint p:not(.h3), .empty-hint .chat-chip { display: none; }
+  .canvas-ground:has(.empty-hint) .users-tip { display: none; }
+}

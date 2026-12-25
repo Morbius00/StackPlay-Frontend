@@ -462,7 +462,7 @@ function EmptyHint({ stacky }: { stacky?: React.ReactNode }) {
   const empty = useCanvas((s) => s.graph.nodes.length === 0);
   if (!empty) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
+    <div className="empty-hint pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
       <div>
         <EmptyRack />
         <p className="h3">{stacky ? 'Tell Stacky what you want to build' : 'Start with a Users node'}</p>

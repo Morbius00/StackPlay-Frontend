@@ -54,7 +54,7 @@ export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2 px-3">
-      <div className="popover pointer-events-auto relative flex !rounded-2xl items-center gap-1 px-2 py-1.5" role="toolbar" aria-label="Simulation">
+      <div className="popover pointer-events-auto relative flex !rounded-2xl items-center gap-1 px-2 py-1.5 max-w-full flex-wrap justify-center" role="toolbar" aria-label="Simulation">
         <button
           className="btn btn-primary !h-9 flex-none !rounded-[10px] !px-3.5"
           aria-label={running ? 'Pause' : status === 'paused' ? 'Resume' : 'Run'}
