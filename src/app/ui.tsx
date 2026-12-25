@@ -104,7 +104,7 @@ export function Wordmark({ compact }: { compact?: boolean }) {
     <Link to="/" className="wordmark flex items-center gap-2.5 text-bone-50" aria-label="Stackplay, home">
       <LogoMark />
       {!compact && (
-        <span className="text-[17px] font-semibold leading-none tracking-[-0.035em] max-[439px]:hidden" aria-hidden="true">Stackplay</span>
+        <span className="wm-name max-[439px]:hidden" aria-hidden="true">Stackplay</span>
       )}
     </Link>
   );
@@ -154,7 +154,13 @@ export function TopBar({ children, docked, floating, beforeNav }: { children?: R
             )}
           </span>
         ) : (
-          <NavLink to="/login" className="btn btn-secondary !h-8">Sign in</NavLink>
+          <NavLink to="/login" className="btn btn-primary !h-8 flex-none !gap-1.5 !rounded-full !px-3.5">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="8" cy="5" r="2.8" />
+              <path d="M2.8 13.8c.6-2.8 2.7-4.2 5.2-4.2s4.6 1.4 5.2 4.2" />
+            </svg>
+            Sign in
+          </NavLink>
         )}
       </nav>
     </div>

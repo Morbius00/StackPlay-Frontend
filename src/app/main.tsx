@@ -1,6 +1,7 @@
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/unbounded/latin-700.css';
 import '@xyflow/react/dist/base.css';
 import '../styles/global.css';
 

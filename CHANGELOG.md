@@ -3,6 +3,12 @@
 The website and the API share one version number. To release: raise it in both repositories
 (`npm version patch --no-git-tag-version`, or `minor` for new features), add a section here, and push.
 
+## 1.2.1 (2026-12-26)
+
+- Open source under the GNU AGPL-3.0 with a credit notice (LICENSE and NOTICE), and a copyright line in the footer.
+- A new landing footer with a lit Stackplay mark, quick links and the two main buttons.
+- A bolder Stackplay wordmark and a round Sign in button with an icon in the top bar.
+
 ## 1.2.0 (2026-12-26)
 
 - Thirteen more ready-made architectures: Netflix, Spotify, Dropbox, Discord, Google Pay, Zoom, ChatGPT, Claude, Figma, Flipkart, Google Maps, GitHub and TikTok.

@@ -479,12 +479,30 @@
 }
 .brand-tile img { display: block; object-fit: contain; }
 
-/* The logo: the stacked triangles fan out a little on hover. */
-.wm-mark { flex: none; }
-.wm-mark path { transition: transform 320ms var(--ease-out-soft); }
-/* On hover the two layers slide together into one play button. */
-.wordmark:hover .wm-top { transform: translateX(1.5px); }
-.wordmark:hover .wm-bottom { transform: translateX(-1.5px); }
+/* The name has a typeface of its own, used nowhere else. Layered so that utilities can still hide it on phones. */
+@layer components { .wm-name { font: 700 15.5px/1 'Unbounded', var(--font-sans); letter-spacing: -0.035em; } }
+
+/* The logo. Its two layers slide in from opposite sides and lock together, once. On hover they step forward
+   one after the other, like pressing play. The entrance uses `transform` and the hover uses `translate`, so
+   leaving the logo does not start the entrance again. */
+.wm-mark { flex: none; overflow: visible; transition: filter 320ms; }
+.wm-mark path { transition: translate 320ms var(--ease-out-soft); }
+.wordmark .wm-top { animation: wm-from-left 620ms var(--ease-out-soft) both; }
+.wordmark .wm-bottom { animation: wm-from-right 620ms var(--ease-out-soft) 90ms both; }
+@keyframes wm-from-left { from { opacity: 0; transform: translateX(-7px); } }
+@keyframes wm-from-right { from { opacity: 0; transform: translateX(7px); } }
+.wordmark:hover .wm-mark, .wordmark:focus-visible .wm-mark { filter: drop-shadow(0 0 7px rgba(130, 165, 255, 0.95)); }
+.wordmark:hover .wm-top, .wordmark:focus-visible .wm-top { translate: 2.4px 0; }
+.wordmark:hover .wm-bottom, .wordmark:focus-visible .wm-bottom { translate: 0.8px 0; transition-delay: 80ms; }
+@media (prefers-reduced-motion: reduce) { .wordmark .wm-top, .wordmark .wm-bottom { animation: none; } .wm-mark path { transition: none; } }
+
+/* The big logo in the footer. The light's canvas reaches well past the mark, so the glow has room to fade. */
+.foot-mark { position: relative; display: flex; flex-direction: column; align-items: center; }
+.foot-mark canvas { position: absolute; left: 50%; top: 58px; width: min(480px, 100vw); height: 270px; transform: translate(-50%, -50%); pointer-events: none; }
+.foot-mark-hit { position: relative; display: grid; place-items: center; width: 116px; height: 116px; border-radius: 24px; color: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.foot-mark-name { position: relative; margin-top: 4px; font: 700 28px/1.2 'Unbounded', var(--font-sans); letter-spacing: -0.035em; color: var(--bone-50); }
+.foot-mark[data-flat] .foot-mark-hit { color: var(--bone-50); }
+.foot-mark[data-flat] canvas { display: none; }
 
 /* Workspace: the glass cards of Explore, with room for a menu to open over them. */
 .ws-card {

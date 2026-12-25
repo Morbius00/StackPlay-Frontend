@@ -7,6 +7,7 @@ import { Architectures } from './landing/Architectures';
 import { Bento } from './landing/Bento';
 import { ContactForm } from './landing/ContactForm';
 import { Diagnose } from './landing/Diagnose';
+import { FooterMark } from './landing/FooterMark';
 import { HeroBackground } from './landing/HeroBackground';
 import { HeroFlow } from './landing/HeroFlow';
 import { HowItWorks } from './landing/HowItWorks';
@@ -174,15 +175,41 @@ export default function Landing() {
         <ContactForm />
       </Reveal>
 
-      <footer className="border-t border-line-soft">
-        <div className="small mx-auto flex max-w-[1200px] flex-wrap justify-between gap-6 px-5 py-10 text-slate-400">
-          <p className="max-w-[44ch]">Company presets are simplified educational models, not real architectures. Names and logos belong to their owners, and Stackplay is not affiliated with them. <span className="whitespace-nowrap text-slate-500">Version {__APP_VERSION__}</span></p>
-          <nav className="flex gap-6" aria-label="Footer">
-            <Link to="/explore" className="hover:text-bone-100">Explore</Link>
-            <Link to="/playground" className="hover:text-bone-100">Playground</Link>
-            <Link to="/docs" className="hover:text-bone-100">Docs</Link>
-            <Link to="/signup" className="hover:text-bone-100">Create account</Link>
-          </nav>
+      <footer className="relative overflow-hidden border-t border-line-soft">
+        <div className="mx-auto max-w-[1200px] px-5 pb-5 pt-9">
+          <div className="grid gap-8 md:grid-cols-[auto_minmax(0,560px)] md:items-center md:justify-between">
+            {/* Left: the logo and the two ways in. */}
+            <div className="flex flex-col items-center gap-5 md:items-start">
+              <FooterMark />
+              <div className="relative flex flex-wrap justify-center gap-3">
+                <Link to="/playground" className="btn btn-primary !rounded-full !px-5">Open playground</Link>
+                <Link to="/explore" className="btn btn-secondary !rounded-full !px-5">Explore companies</Link>
+              </div>
+            </div>
+            {/* Right: what this is and where to go. */}
+            <div className="relative text-center md:text-left">
+              <p className="text-balance text-[18px] font-medium leading-[26px] tracking-[-0.02em] text-bone-50">Draw a system, send it traffic and find what gives way first.</p>
+              <nav className="mt-5 grid grid-cols-2 gap-6 text-left" aria-label="Footer">
+                {([
+                  ['Product', [['Explore', '/explore'], ['Playground', '/playground'], ['Docs', '/docs']]],
+                  ['Account', [['Sign in', '/login'], ['Create account', '/signup']]],
+                ] as const).map(([heading, links]) => (
+                  <div key={heading} className="max-md:text-center">
+                    <p className="lp-kicker">{heading}</p>
+                    <ul className="small mt-2 space-y-0.5 text-slate-400">
+                      {links.map(([label, to]) => <li key={to}><Link to={to} className="hover:text-bone-100">{label}</Link></li>)}
+                    </ul>
+                  </div>
+                ))}
+              </nav>
+              <p className="small mt-4 text-slate-500">Company presets are simplified educational models, not real architectures. Names and logos belong to their owners, and Stackplay is not affiliated with them.</p>
+            </div>
+          </div>
+          {/* The copyright notice the licence asks every copy to keep a credit beside. See NOTICE. */}
+          <div className="relative mt-7 flex flex-col items-center gap-1 border-t border-line-soft pt-4 text-center text-slate-500 md:flex-row md:justify-between md:text-left">
+            <p className="small">© 2026 Raj Saha. Open source under <a className="underline hover:text-bone-100" href="https://github.com/Morbius00/StackPlay-Frontend/blob/main/LICENSE" target="_blank" rel="noreferrer">AGPL-3.0</a>, with no warranty.</p>
+            <p className="small">Version {__APP_VERSION__}</p>
+          </div>
         </div>
       </footer>
     </div>
