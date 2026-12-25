@@ -185,3 +185,9 @@ if (typeof document !== 'undefined') {
     }
   });
 }
+
+/** A hand-drawn traffic curve is stretched or squeezed to the new length. */
+export function setRunLength(seconds: number) {
+  const { traffic, setTraffic } = useSim.getState();
+  setTraffic({ durationSeconds: seconds, points: traffic.points?.map((p) => ({ ...p, t: (p.t / traffic.durationSeconds) * seconds })) });
+}

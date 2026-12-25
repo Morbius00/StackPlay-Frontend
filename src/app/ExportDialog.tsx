@@ -3,6 +3,7 @@ import { exportImage, previewImage, type ImageFormat } from '../lib/exportImage'
 import { messageOf } from '../lib/api';
 import type { Graph } from '../shared/graph';
 import { Dialog } from './ui';
+import { useErrorToast } from '../lib/toast';
 
 const FORMATS: [ImageFormat, string, string][] = [
   ['png', 'PNG', 'Sharp, for slides and docs'],
@@ -16,6 +17,7 @@ export function ExportDialog({ title, graph, onClose }: { title: string; graph: 
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useErrorToast(error);
   const empty = graph.nodes.length === 0;
 
   useEffect(() => {

@@ -8,6 +8,7 @@ import { useCanvas } from '../canvas/store';
 import { sim, useSim, type ScenarioChoice } from '../simulation/store';
 import type { Traffic } from '../simulation/traffic';
 import { curve, Draw, drawnPoints } from './TrafficPanel';
+import { useErrorToast } from '../../lib/toast';
 
 type Failure = ScenarioConfig['failures'][number];
 type FailureType = Failure['type'];
@@ -75,6 +76,7 @@ function Builder({ initial, onClose, onSave }: { initial: ScenarioChoice; onClos
   const [traffic, setTraffic] = useState<Traffic>(initial.config.traffic);
   const [failures, setFailures] = useState<Failure[]>(initial.config.failures);
   const [error, setError] = useState('');
+  useErrorToast(error);
   const [busy, setBusy] = useState(false);
 
   const set = (patch: Partial<Traffic>) => setTraffic((t) => ({ ...t, ...patch }));
@@ -194,6 +196,7 @@ export function MyScenarios({ scenarios, canEdit, onSave, onDelete }: {
   const chosen = useSim((s) => s.scenario?.id);
   const [editing, setEditing] = useState<ScenarioChoice | null>(null);
   const [error, setError] = useState('');
+  useErrorToast(error);
 
   const blank = (): ScenarioChoice => ({ id: '', title: '', story: '', question: '', config: { traffic: structuredClone(useSim.getState().traffic), failures: [], seed: 1 } });
 

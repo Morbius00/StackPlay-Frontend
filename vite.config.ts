@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import pkg from './package.json' with { type: 'json' };
 
 // A Vercel build without the API address would deploy a site that cannot reach its server.
 if (process.env.VERCEL && !process.env.VITE_API_URL) {
@@ -9,6 +10,7 @@ if (process.env.VERCEL && !process.env.VITE_API_URL) {
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // In development the API is reached through the same origin, so CORS never gets in the way.
   server: { port: 5173, proxy: { '/api': { target: 'http://localhost:4000', ws: true } } },
   worker: { format: 'es' },

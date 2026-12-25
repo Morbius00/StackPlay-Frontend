@@ -2,7 +2,7 @@ import { useReactFlow, useViewport } from '@xyflow/react';
 import { useState } from 'react';
 import { useUi } from '../../lib/ui';
 import { FRAME } from './Canvas';
-import { sim, useSim } from '../simulation/store';
+import { setRunLength, sim, useSim } from '../simulation/store';
 import { useCanvas } from './store';
 import { tourSteps } from './tour';
 
@@ -15,6 +15,21 @@ const Icon = ({ d, fill }: { d: string; fill?: boolean }) => (
 export function runSimulation() {
   const { graph } = useCanvas.getState();
   if (graph.nodes.some((n) => n.kind === 'users')) sim.start(graph);
+}
+
+const LENGTHS = [10, 15, 30, 60, 120, 300, 600];
+const lengthLabel = (s: number) => (s < 60 || s % 60 ? `${s}s` : `${s / 60} min`);
+
+/** How long a run lasts. Fixed once it has started. */
+function RunLength() {
+  const seconds = useSim((s) => s.traffic.durationSeconds);
+  const busy = useSim((s) => s.status === 'running' || s.status === 'paused');
+  const options = [...new Set([...LENGTHS, seconds])].sort((a, b) => a - b);
+  return (
+    <select className="run-length mono" aria-label="Run length" title={busy ? 'Reset the run to change its length' : 'How long the run lasts'} value={seconds} disabled={busy} onChange={(e) => setRunLength(Number(e.target.value))}>
+      {options.map((s) => <option key={s} value={s}>{lengthLabel(s)}</option>)}
+    </select>
+  );
 }
 
 export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string; onSaveVersion?: () => void }) {
@@ -58,6 +73,7 @@ export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string
             <button key={s} className={`btn !h-8 !px-2 mono ${speed === s ? 'bg-ink-700 !text-bone-50' : 'btn-ghost !text-slate-400'}`} aria-pressed={speed === s} onClick={() => sim.setSpeed(s)}>{s}x</button>
           ))}
         </div>
+        <RunLength />
         {broken && <button className="btn btn-secondary !h-8 !px-2" onClick={() => sim.inject({ type: 'restoreAll', quick: true })}>Restore all</button>}
         {!readOnly && (
           <>

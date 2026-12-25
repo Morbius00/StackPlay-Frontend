@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { useServer } from '../lib/api';
 import { signOut, useAuth } from '../lib/auth';
-import { useToasts } from '../lib/toast';
+import { dismiss, useToasts } from '../lib/toast';
 import { Avatar } from './avatar';
 import { NavPill } from './NavPill';
 
@@ -49,9 +49,22 @@ export function AskName({ title, initial = '', action, onDone, onClose }: { titl
 
 export function Toasts() {
   const items = useToasts((s) => s.items);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el?.showPopover || !items.length) return;
+    // Shown again each time, which puts it above any dialog opened since.
+    if (el.matches(':popover-open')) el.hidePopover();
+    el.showPopover();
+  }, [items]);
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2" role="status" aria-live="polite">
-      {items.map((t) => <div key={t.id} className="popover small max-w-80 px-4 py-2 text-bone-100">{t.text}</div>)}
+    <div ref={box} popover="manual" className="toasts" role="status" aria-live="polite">
+      {items.map((t) => (
+        <div key={t.id} className="popover toast small" data-kind={t.kind}>
+          <span>{t.text}</span>
+          <button className="toast-close" aria-label="Dismiss" onClick={() => dismiss(t.id)}>×</button>
+        </div>
+      ))}
     </div>
   );
 }

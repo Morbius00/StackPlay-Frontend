@@ -510,8 +510,8 @@ a.ws-card, .ws-card:has(a):hover, .ws-card:focus-within { border-color: rgba(190
 .ai-card { position: relative; overflow: hidden; padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--ink-850); animation: enter 320ms ease both; }
 .ai-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, var(--signal-focus), transparent 70%); }
 .ai-card[aria-busy='true']::before { width: 45%; background: linear-gradient(90deg, transparent, var(--signal-focus), transparent); animation: ai-beam 1.4s linear infinite; }
-.ai-avatar { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background: var(--ink-800); }
-.ai-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ai-avatar { display: grid; place-items: center; flex: none; width: 24px; height: 24px; }
+.ai-avatar img { width: 100%; height: 100%; object-fit: contain; }
 .ai-line { height: 8px; border-radius: 4px; background: var(--ink-700); animation: ai-wait 1.4s ease-in-out infinite alternate; }
 .ai-line + .ai-line { animation-delay: 200ms; }
 @keyframes ai-beam { from { transform: translateX(-100%); } to { transform: translateX(320%); } }
@@ -578,8 +578,6 @@ button.file-name:hover .file-name-edit { color: var(--bone-50); }
   .nav-link:hover { color: var(--bone-100); }
   .nav-link-on { color: var(--bone-50); }
   .nav-glide { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px; background: var(--ink-700); box-shadow: inset 0 1px 0 rgba(190, 206, 255, 0.12); transition: transform 380ms var(--ease-out-soft), width 380ms var(--ease-out-soft); }
-  /* A small line of light under the highlight, travelling with it. */
-  .nav-glide::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--signal-focus), transparent); }
   @media (max-width: 639px) { .nav-link { padding: 0 8px; } nav[aria-label='Main'] { gap: 8px; } }
 }
 
@@ -756,3 +754,177 @@ select.select-arrow { appearance: none; padding-right: 34px; background-image: u
 [data-light='break']:hover { color: #ff6b7a; text-shadow: -3px 0 rgba(120, 150, 255, 0.75), 3px 0 rgba(255, 60, 90, 0.75), 0 0 36px rgba(255, 70, 100, 0.6); animation: lp-glitch 420ms steps(2, end); }
 @keyframes lp-glitch { 20% { transform: translate(-3px, 1px) skewX(-6deg); } 40% { transform: translate(3px, -1px) skewX(4deg); } 60% { transform: translate(-2px, 0); } 80% { transform: translate(2px, 1px) skewX(-2deg); } }
 @media (prefers-reduced-motion: reduce) { [data-light='break']:hover { animation: none; } }
+
+/* A popover, so it sits above modal dialogs. */
+.toasts { position: fixed; inset: auto 16px 16px auto; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.toast { display: flex; align-items: flex-start; gap: 12px; max-width: min(360px, calc(100vw - 32px)); padding: 10px 12px 10px 16px; color: var(--bone-100); pointer-events: auto; }
+.toast[data-kind='error'] { border-color: color-mix(in srgb, var(--signal-bad) 55%, transparent); box-shadow: inset 3px 0 0 var(--signal-bad); }
+.toast-close { color: var(--slate-400); font-size: 16px; line-height: 18px; }
+.toast-close:hover { color: var(--bone-50); }
+
+.group-frame { position: absolute; z-index: -1; pointer-events: none; border: 1px solid rgba(156, 180, 255, 0.35); border-radius: 18px; background: rgba(79, 125, 255, 0.06); }
+.group-name { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); display: flex; width: max-content; max-width: max(100%, 240px); align-items: center; gap: 2px; padding: 2px 4px; border: 1px solid rgba(156, 180, 255, 0.35); border-radius: 999px; background: var(--ink-850); font-size: 12px; line-height: 20px; color: var(--bone-100); pointer-events: auto; white-space: nowrap; }
+.group-name button { padding: 0 6px; border-radius: 999px; }
+.group-name button:first-child { overflow: hidden; text-overflow: ellipsis; }
+.group-name button:hover { background: var(--ink-700); }
+.run-length { height: 32px; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--ink-800); color: var(--bone-100); font-size: 12px; }
+.run-length:disabled { opacity: 0.5; }
+.stacky-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.stacky-face { width: 56px; height: 56px; flex: none; object-fit: contain; }
+.stacky-stop { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: 999px; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.stacky-speed { flex: none; min-width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; color: var(--slate-300); }
+.stacky-speed:hover { border-color: var(--line-strong); color: var(--bone-50); }
+.stacky-stop span { width: 10px; height: 10px; border-radius: 2px; background: var(--bone-100); }
+.stacky-stop:hover { border-color: var(--signal-bad); background: color-mix(in srgb, var(--signal-bad) 14%, transparent); }
+.stacky-stop:hover span { background: var(--signal-bad); }
+/* Stacky's head in the corner of the canvas. The log makes room for it. */
+.stacky-head { display: block; width: 42px; height: 42px; border-radius: 13px; }
+.stacky-head > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 11.5px; background: var(--ink-900); }
+.stacky-head img { width: 26px; height: 26px; object-fit: contain; }
+.canvas-ground:has(.stacky-dock[data-idle]) .logs { left: 62px; }
+/* In the chat, Stacky is awake: a slow bob and tilt. */
+.stacky-alive { width: 30px; height: 30px; flex: none; object-fit: contain; transform-origin: 50% 90%; animation: stacky-alive 2.4s ease-in-out infinite; }
+@keyframes stacky-alive { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-3px) rotate(-8deg); } 50% { transform: translateY(0) scale(1.06, 0.95); } 75% { transform: translateY(-3px) rotate(8deg); } }
+:root[data-reduced='true'] .stacky-alive { animation: none; }
+/* The chat input, and the light that travels round it to catch the eye. */
+/* Below a card's menu when one is open, above everything else in the list. */
+.composer-dock { position: sticky; bottom: 0; z-index: 20; margin-top: auto; padding: 56px 0 16px; background: linear-gradient(transparent, color-mix(in srgb, var(--ink-950) 85%, transparent) 45%, var(--ink-950)); pointer-events: none; }
+.composer { width: min(680px, 100% - 48px); margin: 0 auto; pointer-events: auto; }
+.ws-card:has([role='menu']), .ws-row:has([role='menu']) { z-index: 30; }
+@media (max-width: 640px), (max-height: 620px) { .composer-head, .composer .chat-chip { display: none; } }
+/* Stacky's seat on the chat box. The seat marks home; the pet inside is what gets thrown. */
+.composer-dock:has(.pet:not([data-mode='seat'])) { z-index: 60; }
+/* The page's own entrance layer has to rise too, or Stacky passes under the top bar. */
+.enter:has(.pet:not([data-mode='seat'])) { position: relative; z-index: 60; }
+.composer { position: relative; }
+.pet-seat { position: relative; height: 0; margin-left: auto; margin-right: 28px; width: 44px; z-index: 2; }
+.pet-seat > .pet { position: absolute; left: 0; top: -52px; width: 44px; height: 58px; }
+.pet { padding: 0; border: 0; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.pet:focus-visible { outline: 2px solid var(--signal-focus); outline-offset: 4px; border-radius: 16px; }
+.pet[data-mode='held'] { cursor: grabbing; }
+.pet[data-mode='held'] .pet-body { transition: rotate 160ms ease-out; }
+.pet-body { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.pet-body img { position: absolute; left: -16px; bottom: -2px; width: 76px; max-width: none; pointer-events: none; }
+.pet[data-act='code'] .pet-body { animation: pet-type 0.5s ease-in-out infinite; }
+.pet[data-act='fast'] .pet-body { animation: pet-type 0.22s ease-in-out infinite; }
+.pet[data-mode='seat'][data-act='dance'] .pet-body { animation: pet-dance 0.56s ease-in-out infinite; }
+.pet[data-mode='seat'][data-act='wave'] .pet-body, .pet[data-mode='seat'][data-act='wonder'] .pet-body { animation: pet-sway 1.6s ease-in-out infinite; }
+.pet[data-mode='held'] .pet-body { transform-origin: 50% 0; animation: pet-dangle 0.45s ease-in-out infinite; }
+.pet-code { position: absolute; left: 26px; top: 8px; pointer-events: none; }
+.pet-code i { position: absolute; font: 600 9px var(--font-mono, ui-monospace, monospace); font-style: normal; color: var(--signal-focus); white-space: nowrap; opacity: 0; animation: pet-rise 2.4s ease-out infinite; }
+.pet-code i:nth-child(2) { left: 12px; animation-delay: 0.8s; }
+.pet-code i:nth-child(3) { left: -6px; animation-delay: 1.6s; }
+.pet[data-act='fast'] .pet-code i { animation-duration: 1.2s; }
+.pet[data-act='fast'] .pet-code i:nth-child(2) { animation-delay: 0.4s; }
+.pet[data-act='fast'] .pet-code i:nth-child(3) { animation-delay: 0.8s; }
+.pet-say { position: absolute; right: 52px; top: -6px; width: max-content; padding: 2px 8px; border: 1px solid var(--line); border-radius: 12px 12px 3px 12px; background: var(--ink-900); font-size: 11px; color: var(--bone-100); pointer-events: none; }
+.pet[data-left] .pet-say { right: auto; left: 52px; border-radius: 12px 12px 12px 3px; }
+.pet[data-high] .pet-say { top: auto; bottom: -8px; }
+.pet-chute { position: absolute; left: -16px; bottom: 34px; width: 76px; pointer-events: none; transform-origin: 50% 100%; animation: pet-pop 320ms var(--ease-out-soft) both; }
+.pet-hurt { position: absolute; left: -16px; bottom: -2px; width: 76px; overflow: visible; pointer-events: none; }
+.pet-star { animation: pet-orbit 1.1s linear infinite; offset-path: ellipse(17px 6px at 38px 3px); }
+.pet-star.late { animation-delay: -0.37s; }
+.pet-star.later { animation-delay: -0.74s; }
+.pet-tear { animation: pet-drip 1.1s ease-in infinite; }
+@keyframes pet-pop { from { opacity: 0; transform: scale(0.2); } }
+@keyframes pet-orbit { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes pet-drip { 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
+/* The big one beside the AI coach. */
+.pet-seat[data-at='coach'] { width: 160px; height: 220px; margin: 32px auto 0; }
+.pet-seat[data-at='coach']:has(.pet:not([data-mode='seat'])) { z-index: 60; }
+.pet-seat[data-at='coach'] > .pet { top: 0; width: 160px; height: 220px; }
+[data-at='coach'] .pet-body img { left: -62px; bottom: -6px; width: 285px; filter: drop-shadow(0 14px 22px rgba(70, 110, 255, 0.28)); }
+[data-at='coach'] .pet-hurt { left: -62px; bottom: -6px; width: 285px; }
+[data-at='coach'] .pet-rocket { left: -62px; bottom: -6px; width: 285px; }
+[data-at='coach'] .pet-say { right: 140px; top: 0; padding: 6px 12px; font-size: 13px; }
+[data-at='coach'] .pet[data-left] .pet-say { right: auto; left: 140px; }
+[data-at='coach'] .pet[data-high] .pet-say { top: auto; bottom: 24px; }
+.pet[data-mode='seat'][data-act='think'] .pet-body { animation: mascot-bob 3.2s ease-in-out infinite; }
+.pet[data-mode='seat'][data-fx='love'] .pet-body { animation: pet-bounce 0.55s ease-in-out infinite; }
+.pet[data-mode='seat'][data-fx='tickle'] .pet-body { animation: pet-tickle 0.22s linear infinite; }
+.pet[data-mode='seat'][data-fx='party'] .pet-body { animation: pet-dance 0.5s ease-in-out infinite; }
+.pet[data-mode='seat'][data-act='nap']:not([data-fx]) .pet-body { animation: pet-doze 2.8s ease-in-out infinite; }
+.pet-rocket { position: absolute; left: -16px; bottom: -2px; width: 76px; overflow: visible; pointer-events: none; }
+.pet-flame { transform-box: fill-box; transform-origin: 50% 0; animation: pet-burn 0.12s linear infinite alternate; }
+.pet-cheer { position: absolute; inset: 0; pointer-events: none; }
+.pet-cheer i { position: absolute; font-style: normal; opacity: 0; }
+.pet-love i { left: calc(50% - 11px); top: 40px; width: 22px; animation: pet-heart 1.4s ease-out calc(var(--i) * 0.14s) infinite; }
+.pet-party i { left: 50%; top: 60px; width: 7px; height: 11px; border-radius: 2px; animation: pet-confetti 1.3s cubic-bezier(0.2, 0.6, 0.4, 1) calc(var(--i) * 0.12s) infinite; }
+.pet-nap i { left: calc(70% + var(--i) * 14px); top: calc(36px - var(--i) * 6px); font: 600 calc(13px + var(--i) * 4px) var(--font-mono, ui-monospace, monospace); color: var(--signal-focus); animation: pet-snore 2.4s ease-out calc(var(--i) * 0.8s) infinite; }
+@keyframes pet-bounce { 50% { transform: translateY(-14px) scale(0.98, 1.03); } }
+@keyframes pet-tickle { 25% { transform: rotate(-6deg) translateX(-4px); } 75% { transform: rotate(6deg) translateX(4px); } }
+@keyframes pet-doze { 50% { transform: rotate(7deg) scale(1.02, 0.97); } }
+@keyframes pet-burn { to { transform: scaleY(1.35); opacity: 0.8; } }
+@keyframes pet-heart { 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -90px) scale(1.3); } }
+@keyframes pet-confetti { 0% { opacity: 1; } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(200deg); } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 90px)) rotate(420deg); } }
+@keyframes pet-snore { 20% { opacity: 1; } 100% { opacity: 0; transform: translate(12px, -44px); } }
+@keyframes pet-type { 50% { transform: translateY(1.5px) scale(1.012, 0.985); } }
+@keyframes pet-dance { 25% { transform: rotate(-7deg) translateY(-6px); } 75% { transform: rotate(7deg) translateY(-6px); } }
+@keyframes pet-sway { 50% { transform: rotate(3deg); } }
+@keyframes pet-dangle { 25% { transform: rotate(5deg); } 75% { transform: rotate(-5deg); } }
+@keyframes pet-rise { 15% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-32px); } }
+@media (max-width: 640px) {
+  .pet-seat { margin-right: 14px; }
+  .pet-body img, .pet-hurt, .pet-rocket { left: -12px; width: 68px; }
+  .pet-chute { left: -12px; width: 68px; bottom: 30px; }
+}
+:root[data-reduced='true'] .pet-body, :root[data-reduced='true'] .pet-cheer { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .pet-body { animation: none !important; } }
+.chat-box { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 17px; background: var(--ink-900); }
+.chat-box textarea { width: 100%; resize: none; border: 0; background: transparent; padding: 4px 6px; font-size: 14px; line-height: 22px; color: var(--bone-100); field-sizing: content; max-height: 132px; }
+.chat-box textarea:focus, .chat-box textarea:focus-visible { outline: none; }
+.chat-box textarea::placeholder { color: var(--slate-500); }
+.chat-send { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 999px; background: var(--bone-50); color: var(--ink-950); transition: opacity var(--dur-fast), transform var(--dur-base); }
+.chat-send:disabled { opacity: 0.35; }
+.chat-mic { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 999px; color: var(--slate-400); transition: color var(--dur-fast), background var(--dur-fast); }
+.chat-mic:hover:not(:disabled) { color: var(--bone-50); background: var(--ink-800); }
+.chat-mic.chat-mic[data-listening] { color: var(--ink-950); background: var(--signal-bad); animation: mic-pulse 1.4s ease-out infinite; }
+@keyframes mic-pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal-bad) 55%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+:root[data-reduced='true'] .chat-mic[data-listening] { animation: none; }
+.chat-send:not(:disabled):hover { transform: translateY(-1px); }
+.chat-chip { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--slate-300); }
+.chat-chip:hover { border-color: var(--line-strong); color: var(--bone-50); }
+.popover .chat-box { border: 1px solid var(--line); border-radius: 14px; }
+@property --glow-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.glow-ring { padding: 1.5px; border-radius: 18px; background: conic-gradient(from var(--glow-angle), rgba(156, 180, 255, 0.18) 0 55%, var(--signal-focus) 74%, #eef2ff 80%, rgba(156, 180, 255, 0.18) 92%); animation: glow-turn 4s linear infinite; text-align: left; transition: box-shadow var(--dur-slow); }
+.glow-ring:focus-within, .glow-ring:has([data-listening]) { box-shadow: 0 18px 70px -22px rgba(79, 125, 255, 1); }
+.stacky-head.glow-ring { border-radius: 13px; }
+.stacky-head.glow-ring:focus-within { box-shadow: none; }
+@keyframes glow-turn { to { --glow-angle: 360deg; } }
+:root[data-reduced='true'] .glow-ring { animation: none; }
+.stacky-cursor { position: absolute; left: 0; top: 0; z-index: 1001; transform-origin: top left; pointer-events: none; }
+.stacky-tag { position: absolute; left: 12px; top: 12px; display: flex; width: max-content; align-items: center; gap: 3px; white-space: nowrap; }
+.stacky-tag img { width: 30px; height: 30px; flex: none; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45)); }
+.stacky-tag b { padding: 1px 8px; border-radius: 999px; background: var(--signal-focus); color: var(--ink-950); font-size: 11px; font-weight: 600; line-height: 18px; }
+.stacky-tag[data-flip] { left: auto; right: -4px; top: 18px; }
+.stacky-tap { position: absolute; left: -15px; top: -15px; width: 32px; height: 32px; border: 2px solid var(--signal-focus); border-radius: 999px; animation: stacky-tap 300ms ease-out both; }
+.stacky-wire { position: absolute; left: 0; top: 0; overflow: visible; z-index: 1000; pointer-events: none; }
+.stacky-wire path { fill: none; stroke: var(--signal-focus); stroke-width: 2; stroke-dasharray: 6 5; }
+@keyframes stacky-tap { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.2); opacity: 0; } }
+/* Landing: Stacky building a design, played on a loop. */
+.sd-new { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: var(--signal-focus); color: var(--ink-950); font: 600 10px/16px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.lp-frame > section.sd-section { padding-block: 76px 32px; }
+.sd-section { background: radial-gradient(900px 480px at 70% 45%, rgba(79, 125, 255, 0.13), transparent 70%); }
+.sd-window { border-color: rgba(156, 180, 255, 0.4); box-shadow: 0 0 0 1px rgba(79, 125, 255, 0.12), 0 40px 100px -40px rgba(70, 110, 255, 0.8); }
+.sd-prompt { display: flex; align-items: center; gap: 10px; margin: 10px 12px 0; padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--ink-950); font-size: 14px; color: var(--bone-100); }
+.sd-prompt > span:first-child { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.sd-caret { display: inline-block; width: 1px; height: 1em; margin-left: 2px; vertical-align: -2px; background: var(--signal-focus); animation: glass-breathe 0.9s steps(2) infinite; }
+.sd-send { padding: 4px 14px; border-radius: 999px; background: var(--bone-50); color: var(--ink-950); font-size: 12px; font-weight: 600; transition: transform 150ms; }
+.sd-send[data-press] { transform: scale(0.9); }
+.sd-stage { position: relative; aspect-ratio: 640 / 320; width: min(100% - 24px, max(480px, (100svh - 480px) * 2)); margin: 6px auto 10px; container-type: inline-size; }
+.sd-stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sd-link { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 100; animation: sd-draw 500ms ease-out both; }
+.sd-node { position: absolute; width: 10%; aspect-ratio: 1; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 22%; background: var(--ink-850); color: var(--bone-100); animation: sd-pop 450ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.sd-node > svg { width: 68%; height: 68%; }
+.sd-node[data-done] { border-color: var(--signal-ok); transition: border-color var(--dur-slow); }
+.sd-node span { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); white-space: nowrap; font: 500 clamp(8px, 1.7cqw, 12px)/1.35 var(--font-mono); text-align: center; color: var(--slate-300); }
+.sd-node small { display: block; font-size: 0.9em; color: var(--signal-focus); }
+.sd-cursor { position: absolute; z-index: 2; pointer-events: none; transition: left 520ms var(--ease-out-soft), top 520ms var(--ease-out-soft); }
+.sd-say { display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 6px 16px; border-top: 1px solid var(--line-soft); }
+.sd-say .mascot { width: 72px; height: 72px; flex: none; object-fit: contain; }
+.sd-steps li { position: relative; padding: 12px 0 12px 40px; border-bottom: 1px solid var(--line-soft); opacity: 0.4; transition: opacity var(--dur-slow); }
+.sd-steps li[data-on] { opacity: 1; }
+.sd-steps li > i { position: absolute; left: 0; top: 14px; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line-strong); border-radius: 999px; font: normal 11px var(--font-mono); }
+.sd-steps li[data-on] > i { border-color: transparent; background: var(--signal-focus); color: var(--ink-950); }
+@keyframes sd-pop { from { transform: scale(0); opacity: 0; } }
+@keyframes sd-draw { from { stroke-dashoffset: 100; } }

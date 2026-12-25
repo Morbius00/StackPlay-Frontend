@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Slider } from '../canvas/QuickPanel';
 import { useCanvas } from '../canvas/store';
-import { sim, useSim, type ScenarioChoice } from '../simulation/store';
+import { setRunLength, sim, useSim, type ScenarioChoice } from '../simulation/store';
 import { usersAt, type Traffic } from '../simulation/traffic';
 
 /** The users slider is logarithmic, so 1,000 is as easy to reach as 100,000. */
@@ -129,7 +129,7 @@ export function TrafficPanel({ scenarios, mine }: { scenarios?: ScenarioChoice[]
       <section className="space-y-3">
         <Slider label="Looking vs saving" value={Math.round(traffic.readRatio * 100)} min={0} max={100} step={5} format={(v) => `${v}% read, ${100 - v}% write`} onChange={(v) => set({ readRatio: v / 100 })} />
         <Slider label="Requests per user" value={traffic.requestsPerUserPerSec} min={0.05} max={1} step={0.05} format={(v) => `${v.toFixed(2)} per second`} onChange={(v) => set({ requestsPerUserPerSec: v })} />
-        <Slider label="Length" value={traffic.durationSeconds} min={30} max={300} step={30} format={(v) => `${v}s`} onChange={(v) => set({ durationSeconds: v, points: traffic.points?.map((p) => ({ ...p, t: (p.t / traffic.durationSeconds) * v })) })} />
+        <Slider label="Length" value={traffic.durationSeconds} min={10} max={600} step={5} format={(v) => `${v}s`} onChange={setRunLength} />
         <p className="small text-slate-400">A read only looks something up. A write saves something, which is harder work.</p>
       </section>
 

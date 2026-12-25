@@ -35,6 +35,6 @@ export async function uploadPhoto(file: File) {
     await updateProfile('avatar', 'PUT', { image: await square(file) });
     toast('Photo updated.');
   } catch (error) {
-    toast(error instanceof Error && error.message.startsWith('That file') ? error.message : messageOf(error));
+    toast(error instanceof Error && error.message.startsWith('That file') ? error.message : messageOf(error), 'error');
   }
 }

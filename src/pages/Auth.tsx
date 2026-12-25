@@ -4,13 +4,13 @@ import { Dialog, TopBar } from '../app/ui';
 import { messageOf } from '../lib/api';
 import { signIn } from '../lib/auth';
 import { guestDesigns, importGuestDesigns } from '../lib/repo';
-import { toast } from '../lib/toast';
+import { toast, useErrorToast } from '../lib/toast';
 import { HeroBackground } from './landing/HeroBackground';
 
 const PERKS: [string, string][] = [
   ['Designs that follow you', 'Open your work on any device, with every run and every version.'],
   ['Build together', 'Design with teammates live, and choose who can edit or only view.'],
-  ['Stacky, your AI coach', 'It explains what broke and why. It never changes your design.'],
+  ['Stacky, your AI coach', 'It can design your architecture, then explain what broke and why.'],
 ];
 
 /** 0 to 3: long enough, mixed case or a number, and a symbol or a long phrase. */
@@ -24,6 +24,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const gated = !!location.state?.from;
   const [form, setForm] = useState({ email: '', password: '', displayName: '' });
   const [error, setError] = useState('');
+  useErrorToast(error);
   const [busy, setBusy] = useState(false);
   const [offer, setOffer] = useState(0);
   const [show, setShow] = useState(false);
@@ -100,6 +101,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
                   <span className="small text-slate-400">{['Too short', 'Fine', 'Good', 'Strong'][level]}</span>
                 </div>
               )}
+              {!signup && <p className="small mt-2 text-right"><Link to="/forgot-password" className="text-slate-400 underline underline-offset-4 hover:text-bone-100">Forgot password?</Link></p>}
             </div>
           </div>
           {error && <p className="small mt-4 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-bad" role="alert">{error}</p>}
@@ -121,7 +123,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
               try {
                 toast(`Imported ${await importGuestDesigns()} designs.`);
               } catch (e) {
-                toast(`${messageOf(e)} Your work is still on this device.`);
+                toast(`${messageOf(e)} Your work is still on this device.`, 'error');
               }
               leave();
             }}>Import</button>

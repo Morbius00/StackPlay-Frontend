@@ -23,6 +23,8 @@ const Auth = lazy(() => import('../pages/Auth'));
 const Docs = lazy(() => import('../pages/Docs'));
 const Welcome = lazy(() => import('../pages/Welcome'));
 const Profile = lazy(() => import('../pages/Profile'));
+const ForgotPassword = lazy(() => import('../pages/PasswordReset').then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => import('../pages/PasswordReset').then((m) => ({ default: m.ResetPassword })));
 
 class Boundary extends Component<{ children: React.ReactNode; at: string }, { failed: Error | null }> {
   state = { failed: null as Error | null };
@@ -31,6 +33,7 @@ class Boundary extends Component<{ children: React.ReactNode; at: string }, { fa
   }
   componentDidCatch(error: Error) {
     console.error('screen failed', error);
+    toast('Something broke on this screen. Reload to carry on.', 'error');
   }
   componentDidUpdate(before: { at: string }) {
     // Going somewhere else is a fresh start.
@@ -59,7 +62,7 @@ function Guard({ children }: { children: React.ReactNode }) {
 
 /** Anything no screen handled still reaches the person, not only the console. */
 window.addEventListener('unhandledrejection', (event) => {
-  if (event.reason?.name !== 'AbortError') toast(messageOf(event.reason));
+  if (event.reason?.name !== 'AbortError') toast(messageOf(event.reason), 'error');
 });
 
 /** The playground is entered through a project. Only "new" opens a blank one directly. */
@@ -121,6 +124,8 @@ function App() {
             <Route path="/workspace/:id" element={<RequireAuth><Workspace /></RequireAuth>} />
             <Route path="/login" element={<Visitors key="auth"><Auth mode="login" /></Visitors>} />
             <Route path="/signup" element={<Visitors key="auth"><Auth mode="signup" /></Visitors>} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/welcome" element={<RequireAuth><Welcome /></RequireAuth>} />
             <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
             <Route path="/docs" element={<Docs />} />

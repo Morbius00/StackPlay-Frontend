@@ -75,7 +75,6 @@ export const NodeView = memo(function NodeView({ id, selected }: NodeProps) {
     const step = tourSteps(s.graph)[s.tour];
     return step?.source === id || step?.target === id ? 'on' : 'off';
   });
-  const [renaming, setRenaming] = useState(false);
   const [ripple, setRipple] = useState(0);
   const previous = useRef(m?.instancesRunning ?? 0);
   const running = m?.instancesRunning;
@@ -103,10 +102,6 @@ export const NodeView = memo(function NodeView({ id, selected }: NodeProps) {
         e.currentTarget.style.setProperty('--mx', `${(e.clientX - box.left) / zoom}px`);
         e.currentTarget.style.setProperty('--my', `${(e.clientY - box.top) / zoom}px`);
       }}
-      onDoubleClick={(e) => {
-        e.stopPropagation();
-        if (!useCanvas.getState().readOnly) setRenaming(true);
-      }}
     >
       <div className="sp-body" style={m?.resizing ? { transform: 'scale(1.08)' } : undefined}>
         <NodeArt kind={node.kind} className="sp-art" cracked={health === 'down' && m?.restartingIn === undefined} fill={node.kind === 'queue' || node.kind === 'stream' ? m?.queueFill : undefined} />
@@ -129,23 +124,7 @@ export const NodeView = memo(function NodeView({ id, selected }: NodeProps) {
       {!UNCOUNTED.includes(node.kind) && <Pips running={running ?? node.config.instances} starting={m?.instancesStarting ?? 0} startup={node.config.autoscaling.startupSeconds} />}
 
       <div className="sp-label absolute left-1/2 top-[104px] w-[168px] -translate-x-1/2 text-center">
-        {renaming ? (
-          <input
-            autoFocus defaultValue={node.label} maxLength={80} aria-label="Node name"
-            className="nodrag input !h-6 text-center !text-[11px]"
-            onBlur={(e) => {
-              useCanvas.getState().rename(id, e.target.value);
-              setRenaming(false);
-            }}
-            onKeyDown={(e) => {
-              e.stopPropagation();
-              if (e.key === 'Enter') e.currentTarget.blur();
-              if (e.key === 'Escape') setRenaming(false);
-            }}
-          />
-        ) : (
-          <div className="label truncate !text-slate-300">{node.label}</div>
-        )}
+        <div className="label truncate !text-slate-300">{node.label}</div>
         <div className={`mono whitespace-nowrap text-[12px] leading-4 ${health === 'overloaded' || health === 'down' ? 'text-bad' : 'text-slate-400'}`}>
           {orphan && !m && !isUsers ? 'no traffic' : metricLine(node, m)}
         </div>

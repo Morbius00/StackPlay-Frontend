@@ -5,6 +5,7 @@ import { messageOf } from '../lib/api';
 import { updateProfile, useAuth } from '../lib/auth';
 import { choose, picked, QUESTIONS, type Answers } from '../lib/questions';
 import { HeroBackground } from './landing/HeroBackground';
+import { useErrorToast } from '../lib/toast';
 
 export default function Welcome() {
   const user = useAuth((s) => s.user)!;
@@ -14,6 +15,7 @@ export default function Welcome() {
   const [answers, setAnswers] = useState<Answers>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useErrorToast(error);
   const question = QUESTIONS[step]!;
   const last = step === QUESTIONS.length - 1;
   const answered = picked(answers, question.key).length > 0;

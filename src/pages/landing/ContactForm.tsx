@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, ApiError, messageOf } from '../../lib/api';
+import { useErrorToast } from '../../lib/toast';
 
 /** A note to the owner of the site. The server mails it on, so no address is ever in the page. */
 export function ContactForm() {
@@ -7,6 +8,7 @@ export function ContactForm() {
   const [message, setMessage] = useState('');
   const [state, setState] = useState<'writing' | 'sending' | 'sent'>('writing');
   const [problem, setProblem] = useState('');
+  useErrorToast(problem);
 
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

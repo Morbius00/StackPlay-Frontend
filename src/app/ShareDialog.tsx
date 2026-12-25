@@ -2,7 +2,7 @@ import { Loader } from './Loader';
 /** Who may open this design, and what they may do. Shown to the owner. */
 import { useEffect, useState } from 'react';
 import { api, messageOf } from '../lib/api';
-import { toast } from '../lib/toast';
+import { toast, useErrorToast } from '../lib/toast';
 import { Dialog } from './ui';
 
 type Visibility = 'private' | 'view' | 'edit';
@@ -28,6 +28,7 @@ export function ShareDialog({ id, kind = 'design', name, note, onClose }: { id: 
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<MemberRole>('editor');
   const [error, setError] = useState('');
+  useErrorToast(error);
   const base = kind === 'design' ? `/architectures/${id}` : `/workspaces/${id}`;
   const path = kind === 'design' ? `/a/${id}` : `/workspace/${id}`;
 

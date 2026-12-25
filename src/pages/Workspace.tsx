@@ -1,3 +1,4 @@
+import { StackyComposer } from '../features/stacky/Composer';
 import { Loader } from '../app/Loader';
 /** Where projects live. Each workspace has its own link: /workspace/:id. */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -9,7 +10,7 @@ import { AskName, Dialog, EmptyRack, TopBar } from '../app/ui';
 import { api, messageOf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { repo, type DesignMeta, type Folder, type Trashed } from '../lib/repo';
-import { toast } from '../lib/toast';
+import { toast, useErrorToast } from '../lib/toast';
 import Community from './Community';
 import type { Graph } from '../shared/graph';
 
@@ -100,6 +101,7 @@ export default function Workspace() {
   const { id } = useParams();
   const [target, setTarget] = useState<string | null>(null);
   const [error, setError] = useState('');
+  useErrorToast(error);
   const alias = !id || id === 'mine';
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -131,6 +133,7 @@ function View({ view }: { view: string }) {
   const navigate = useNavigate();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<{ text: string; missing: boolean } | null>(null);
+  useErrorToast(error?.text);
   const [folder, setFolder] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'recent' | 'shared'>('all');
   const [sort, setSort] = useState<keyof typeof SORTS>('edited');
@@ -193,7 +196,7 @@ function View({ view }: { view: string }) {
       await work();
       if (done) toast(done);
     } catch (e) {
-      toast(messageOf(e));
+      toast(messageOf(e), 'error');
     }
     await load();
   };
@@ -230,7 +233,7 @@ function View({ view }: { view: string }) {
     try {
       navigate(`/a/${await repo.create('Untitled design', undefined, folder, personal ? null : space!.id)}`);
     } catch (e) {
-      toast(messageOf(e));
+      toast(messageOf(e), 'error');
       setCreating(false);
     }
   }
@@ -395,7 +398,7 @@ function View({ view }: { view: string }) {
             </div>
           </nav>
         </aside>
-        <main className="min-w-0 flex-1 pb-16">{main}</main>
+        <main className="flex min-w-0 flex-1 flex-col pb-16 [&:has(.composer-dock)]:pb-0">{main}</main>
       </div>
       {dialogs}
     </div>
@@ -483,7 +486,7 @@ function View({ view }: { view: string }) {
 
   const others = data.members.length;
   return shell(
-    <div className="enter">
+    <div className="enter flex flex-1 flex-col">
       <header className="ws-bar pt-6 pb-2">
         {space && <Badge id={space.id} name={space.name} size={52} />}
         <div className="mr-auto min-w-0">
@@ -606,6 +609,13 @@ function View({ view }: { view: string }) {
         </ul>
       )}
       </div>
+
+      {/* Stays in reach at the foot of the screen, with the projects passing behind it. */}
+      {canAdd && !inShared && (
+        <div className="composer-dock">
+          <StackyComposer folderId={folder} workspaceId={personal ? null : space!.id} />
+        </div>
+      )}
     </div>,
   );
 }

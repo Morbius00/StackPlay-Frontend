@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { messageOf } from '../../lib/api';
 import { repo, type Run, type Version } from '../../lib/repo';
-import { toast } from '../../lib/toast';
+import { toast, useErrorToast } from '../../lib/toast';
 import { diffGraphs } from '../history/diff';
 import { useCanvas } from '../canvas/store';
 import type { Graph } from '../../shared/graph';
@@ -23,7 +23,7 @@ function useDiffView(designId: string) {
     try {
       old = await repo.versionGraph(designId, version.id);
     } catch (e) {
-      return toast(`That version could not be opened. ${messageOf(e)}`);
+      return toast(`That version could not be opened. ${messageOf(e)}`, 'error');
     }
     if (!old) return;
     const { marks, merged } = diffGraphs(old, useCanvas.getState().graph);
@@ -39,6 +39,7 @@ export function HistoryPanel({ designId, refresh, onSaveVersion, onBeforeRestore
   const [runs, setRuns] = useState<Run[]>([]);
   const [compare, setCompare] = useState<string[]>([]);
   const [error, setError] = useState('');
+  useErrorToast(error);
   const { view, open, close } = useDiffView(designId);
 
   const load = useCallback(() => {
@@ -59,7 +60,7 @@ export function HistoryPanel({ designId, refresh, onSaveVersion, onBeforeRestore
     try {
       await onBeforeRestore();
     } catch (e) {
-      return toast(`Not restored, because the current design could not be saved first. ${messageOf(e)}`);
+      return toast(`Not restored, because the current design could not be saved first. ${messageOf(e)}`, 'error');
     }
     useCanvas.getState().edit(() => structuredClone(old));
     load();
@@ -159,7 +160,7 @@ export function HistoryPanel({ designId, refresh, onSaveVersion, onBeforeRestore
                 <span className="block text-[12px] leading-4 text-slate-400">{when(r.createdAt)}{r.versionNumber ? `, v${r.versionNumber}` : ''}</span>
               </span>
               <button className={`btn btn-ghost !h-7 !px-2 ${r.isPinned ? '!text-bone-50' : '!text-slate-400'}`} aria-pressed={r.isPinned}
-                onClick={() => repo.pinRun(designId, r.id, !r.isPinned).then(load).catch((e) => toast(messageOf(e)))}>
+                onClick={() => repo.pinRun(designId, r.id, !r.isPinned).then(load).catch((e) => toast(messageOf(e), 'error'))}>
                 {r.isPinned ? 'Pinned' : 'Pin'}
               </button>
             </li>

@@ -9,6 +9,7 @@ import type { ScenarioConfig } from '../shared/scenario';
 import type { ScenarioChoice } from '../features/simulation/store';
 import { api } from './api';
 import { useAuth } from './auth';
+import { toast } from './toast';
 
 export type Verdict = RunSummary['verdict'];
 
@@ -98,6 +99,7 @@ export function parseGraph(value: unknown): Graph {
   const parsed = graphSchema.safeParse(value);
   if (parsed.success) return parsed.data;
   console.warn('A stored design could not be read', parsed.error);
+  toast('A stored design could not be read, so it opened empty.', 'error');
   return emptyGraph();
 }
 const DESIGNS = 'designs';

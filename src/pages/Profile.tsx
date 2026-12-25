@@ -6,7 +6,7 @@ import { TopBar } from '../app/ui';
 import { api, messageOf } from '../lib/api';
 import { signOut, updateProfile, useAuth } from '../lib/auth';
 import { choose, picked, QUESTIONS, type Answers } from '../lib/questions';
-import { toast } from '../lib/toast';
+import { toast, useErrorToast } from '../lib/toast';
 
 type Usage = Record<'architectures' | 'folders', { used: number; max: number }>;
 
@@ -23,6 +23,7 @@ export default function Profile() {
   const [draft, setDraft] = useState<Answers>({});
   const [usage, setUsage] = useState<Usage | null>(null);
   const [problem, setProblem] = useState('');
+  useErrorToast(problem);
   const [busy, setBusy] = useState(false);
 
   function load() {
@@ -37,7 +38,7 @@ export default function Profile() {
   useEffect(() => {
     load();
     // The counts are a bonus: the page is complete without them.
-    api<{ usage: Usage }>('/auth/me/usage').then((r) => setUsage(r.usage)).catch(() => {});
+    api<{ usage: Usage }>('/auth/me/usage').then((r) => setUsage(r.usage)).catch((e) => toast(messageOf(e), 'error'));
   }, []);
 
   async function save(work: () => Promise<void>, done: string) {
@@ -46,7 +47,7 @@ export default function Profile() {
       await work();
       toast(done);
     } catch (e) {
-      toast(messageOf(e));
+      toast(messageOf(e), 'error');
     }
     setBusy(false);
   }

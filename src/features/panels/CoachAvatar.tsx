@@ -2,7 +2,7 @@
 export function CoachAvatar() {
   return (
     <span className="ai-avatar" aria-hidden="true">
-      <img src="/mascot/stacky-head.webp" alt="" />
+      <img src="/mascot/stacky-face.webp" alt="" />
     </span>
   );
 }

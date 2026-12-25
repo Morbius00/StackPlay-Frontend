@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { sim, useSim } from '../simulation/store';
 import { useCanvas } from './store';
+import { busy, stopStacky } from '../stacky/store';
 import { runSimulation } from './Toolbar';
 
 export function useShortcuts() {
@@ -8,6 +9,8 @@ export function useShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target.closest('input, textarea, select, [contenteditable], dialog')) return;
+      // While Stacky is building, the keyboard can only stop it.
+      if (busy()) return void (e.key === 'Escape' && stopStacky());
       const s = useCanvas.getState();
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
@@ -39,6 +42,10 @@ export function useShortcuts() {
         s.select(chosen);
         useCanvas.getState().copy();
         useCanvas.getState().paste();
+      } else if (mod && key === 'g' && !s.readOnly && chosen.length) {
+        e.preventDefault();
+        if (e.shiftKey) s.setGroup(chosen, null);
+        else useCanvas.setState({ naming: chosen });
       } else if (mod && key === 'a') {
         e.preventDefault();
         s.select(s.graph.nodes.map((n) => n.id), []);

@@ -1,3 +1,4 @@
+import { StackyPet } from '../features/stacky/StackyPet';
 import { Link } from 'react-router';
 import { BrandMark } from '../app/BrandMark';
 import { TopBar } from '../app/ui';
@@ -8,9 +9,9 @@ import { ContactForm } from './landing/ContactForm';
 import { Diagnose } from './landing/Diagnose';
 import { HeroBackground } from './landing/HeroBackground';
 import { HeroFlow } from './landing/HeroFlow';
-import { Mascot } from '../app/Mascot';
 import { HowItWorks } from './landing/HowItWorks';
 import { Reveal } from './landing/Reveal';
+import { StackyDemo } from './landing/StackyDemo';
 
 const CONCEPTS: [string, string, string][] = [
   ['Load balancing', 'Spread requests across instances and see health checks drop a dead one.', '/explore/swiggy'],
@@ -25,18 +26,18 @@ const FAQ: [string, string][] = [
   ['Does it run real servers?', 'No. A simulation engine in your browser models requests per second, capacity, queues and latency. Nothing is deployed and nothing can run up a bill.'],
   ['How accurate are the numbers?', 'They are good for comparing one design with another and for learning why systems fail. They are not a capacity plan for a production system.'],
   ['Are these the real architectures of those companies?', 'No. Each one is a simplified educational model of that kind of product. Names belong to their owners.'],
-  ['Will Stacky design the system for me?', 'No. It explains what happened and suggests what to try. It never changes your design.'],
+  ['Will Stacky design the system for me?', 'Yes, if you ask. Type what you want into your workspace, or click Stacky on the canvas, and watch it being built. You can change anything afterwards, and one undo takes it all back. The coach that explains a run never changes your design.'],
   ['Do I need an account?', 'Not to explore and run the ready-made architectures. Building your own, forking and collaborating need a free account.'],
 ];
 
 /** A section heading: a small label, a big quiet title and one line under it. */
-function Heading({ kicker, title, text, action }: { kicker: string; title: string; text?: string; action?: React.ReactNode }) {
+function Heading({ kicker, title, text, action, compact }: { kicker: string; title: string; text?: string; action?: React.ReactNode; /** Takes less height, for a section that has to be seen in one glance. */ compact?: boolean }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-6">
       <div>
         <p className="lp-kicker">{kicker}</p>
-        <h2 className="mt-4 max-w-[22ch] text-balance text-[34px] font-medium leading-[40px] tracking-[-0.03em] text-bone-50 sm:text-[44px] sm:leading-[50px]">{title}</h2>
-        {text && <p className="mt-4 max-w-[52ch] text-[16px] leading-7">{text}</p>}
+        <h2 className={`text-balance font-medium tracking-[-0.03em] text-bone-50 ${compact ? 'mt-2 text-[28px] leading-[34px] sm:text-[36px] sm:leading-[42px]' : 'mt-4 max-w-[22ch] text-[34px] leading-[40px] sm:text-[44px] sm:leading-[50px]'}`}>{title}</h2>
+        {text && <p className={`text-[16px] ${compact ? 'mt-2 max-w-[68ch] leading-6' : 'mt-4 max-w-[52ch] leading-7'}`}>{text}</p>}
       </div>
       {action}
     </div>
@@ -74,7 +75,7 @@ export default function Landing() {
             <div className="enter relative max-w-[900px]">
               {/* A soft dark halo behind the words, so the glow never fights the text. */}
               <div aria-hidden="true" className="pointer-events-none absolute -inset-x-32 -inset-y-12 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(7,9,12,0.82),rgba(7,9,12,0.5)_45%,transparent_72%)]" />
-              <Link to="/explore" className="lp-announce">A system design simulator in your browser <span aria-hidden="true">→</span></Link>
+              <a href="#stacky" className="lp-announce"><b className="sd-new !mr-0">New</b>Stacky can now build your architecture <span aria-hidden="true">→</span></a>
               <h1 className="mt-[clamp(14px,2.6svh,24px)] text-balance [text-shadow:0_2px_28px_rgba(7,9,12,0.9)] text-[46px] font-medium leading-[50px] tracking-[-0.04em] text-bone-50 sm:text-[length:clamp(48px,8.6svh,76px)] sm:leading-[1.06]">
                 Watch your architecture hold, or <span data-light="break" className="inline-block font-[family-name:var(--font-accent)] font-normal italic">break</span>
               </h1>
@@ -102,6 +103,12 @@ export default function Landing() {
           <Bento />
         </Reveal>
 
+        <Reveal id="stacky" className="lp-section sd-section">
+          <Heading compact kicker="Build with Stacky" title="Describe your app. Watch it get built." text="Tell Stacky your idea in a sentence. It plans the architecture, then adds every component and link on your canvas while you watch."
+            action={<Link to="/playground?new" className="lp-cta lp-cta-primary">Try it with your idea</Link>} />
+          <StackyDemo />
+        </Reveal>
+
         <Reveal className="lp-section">
           <Heading kicker="Reference systems" title="Start from a company you know" text="Open one, run its scenarios, then fork it and make it better."
             action={<Link to="/explore" className="lp-cta">See all {PRESETS.length} →</Link>} />
@@ -111,8 +118,8 @@ export default function Landing() {
         <Reveal className="lp-section">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <div>
-              <Heading kicker="Stacky, the AI coach" title="It explains. You build." text="Stacky reads the numbers from your run and tells you what broke, why, and what you could try. It never changes your design, so what you learn stays yours." />
-              <Mascot pose="think" className="mascot-thinking mx-auto mt-8 h-56 max-lg:hidden" />
+              <Heading kicker="Stacky, the AI coach" title="It explains. You decide." text="Stacky reads the numbers from your run and tells you what broke, why, and what you could try. Explaining a run never changes your design, so what you learn stays yours." />
+              <div className="max-lg:hidden"><StackyPet at="coach" /></div>
             </div>
             <Diagnose />
           </div>
@@ -164,7 +171,7 @@ export default function Landing() {
 
       <footer className="border-t border-line-soft">
         <div className="small mx-auto flex max-w-[1200px] flex-wrap justify-between gap-6 px-5 py-10 text-slate-400">
-          <p className="max-w-[44ch]">Company presets are simplified educational models, not real architectures. Names belong to their owners.</p>
+          <p className="max-w-[44ch]">Company presets are simplified educational models, not real architectures. Names belong to their owners. <span className="whitespace-nowrap text-slate-500">Version {__APP_VERSION__}</span></p>
           <nav className="flex gap-6" aria-label="Footer">
             <Link to="/explore" className="hover:text-bone-100">Explore</Link>
             <Link to="/playground" className="hover:text-bone-100">Playground</Link>

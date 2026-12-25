@@ -3,6 +3,7 @@ import {
   type Edge, type Node, type OnEdgesChange, type OnNodesChange, type ReactFlowInstance,
 } from '@xyflow/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AskName } from '../../app/ui';
 import { sendCursor } from '../../lib/live';
 import { useReducedMotion, useUi } from '../../lib/ui';
 import { NODE_KINDS, type GraphNode, type NodeKind } from '../../shared/graph';
@@ -16,6 +17,7 @@ import { Guide } from './Guide';
 import { InfoCard } from './InfoCard';
 import { QuickPanel } from './QuickPanel';
 import { useCanvas } from './store';
+import { StackyCursor } from '../stacky/Stacky';
 
 const nodeTypes = { sp: NodeView };
 const edgeTypes = { sp: EdgeView };
@@ -125,11 +127,13 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
     useCanvas.getState().addNode(kind, point.x - NODE / 2, point.y - NODE / 2, onEdge?.id, name || undefined);
   }
 
+  const groups = [...new Set(graph.nodes.flatMap((n) => (n.group ? [n.group] : [])))];
   const zones = [...new Set(graph.nodes.flatMap((n) => (n.zone ? [n.zone] : [])))];
   const openMenu = (event: React.MouseEvent, target: Pick<Menu, 'node' | 'edge'>) => {
     event.preventDefault();
     const box = (event.currentTarget as HTMLElement).closest('.canvas-ground')!.getBoundingClientRect();
-    setMenu({ x: Math.min(event.clientX - box.left, box.width - 180), y: Math.min(event.clientY - box.top, box.height - 200), ...target });
+    // Clear of the right and bottom edges, however many items there are.
+    setMenu({ x: Math.max(8, Math.min(event.clientX - box.left, box.width - 216)), y: Math.max(8, Math.min(event.clientY - box.top, box.height - 340)), ...target });
   };
   const item = (label: string, action: () => void, danger = false) => (
     <button key={label} role="menuitem" className={`btn btn-ghost !h-8 w-full !justify-start ${danger ? '!text-bad' : ''}`} onClick={() => { action(); setMenu(null); }}>
@@ -138,6 +142,8 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   );
 
   const store = useCanvas.getState();
+  const naming = useCanvas((s) => s.naming);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const targets = menu?.node ? (selected.includes(menu.node) ? selected : [menu.node]) : [];
 
   return (
@@ -177,6 +183,9 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
         }}
         onPaneClick={() => { setMenu(null); useCanvas.setState({ panelFor: null, info: null }); }}
         onNodeContextMenu={(e, n) => openMenu(e, { node: n.id })}
+        onNodeDoubleClick={(e, n) => { useCanvas.setState({ panelFor: null, info: null }); openMenu(e, { node: n.id }); }}
+        // The box drawn around a dragged selection has its own event.
+        onSelectionContextMenu={(e, chosen) => chosen[0] && openMenu(e, { node: chosen[0].id })}
         onEdgeContextMenu={(e, edge) => openMenu(e, { edge: edge.id })}
         onMoveStart={() => setMenu(null)}
         nodesConnectable={!readOnly}
@@ -190,7 +199,15 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       >
         <ViewportPortal>
           <Presence />
+          <StackyCursor />
         </ViewportPortal>
+        {groups.length > 0 && (
+          <ViewportPortal>
+            {groups.map((name) => (
+              <GroupFrame key={name} name={name} members={graph.nodes.filter((n) => n.group === name)} readOnly={readOnly} />
+            ))}
+          </ViewportPortal>
+        )}
         {zones.length > 0 && (
           <ViewportPortal>
             {zones.map((zone) => {
@@ -214,8 +231,12 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       {dropping && <div className="pointer-events-none absolute inset-2 rounded-2xl border border-dashed border-focus/50 bg-ink-950/20" />}
 
       {menu && (
-        <div role="menu" className="popover absolute z-30 w-44 p-1" style={{ left: menu.x, top: menu.y }}>
+        <div role="menu" className="popover absolute z-30 w-52 p-1" style={{ left: menu.x, top: menu.y }}>
+          {menu.node && targets.length === 1 && item('Settings', () => useCanvas.setState({ panelFor: targets[0]! }))}
+          {menu.node && targets.length === 1 && !readOnly && item('Rename…', () => setRenaming(targets[0]!))}
           {menu.node && !readOnly && item('Duplicate', () => { store.select(targets); useCanvas.getState().copy(); useCanvas.getState().paste(); })}
+          {menu.node && !readOnly && item('Group and name…', () => useCanvas.setState({ naming: targets }))}
+          {menu.node && !readOnly && graph.nodes.some((n) => targets.includes(n.id) && n.group) && item('Remove from group', () => store.setGroup(targets, null))}
           {menu.node && !readOnly && item(graph.nodes.filter((n) => targets.includes(n.id)).every((n) => n.zone) ? 'Remove from zone' : 'Group into zone', () => store.group(targets))}
           {menu.node && !readOnly && item(targets.every((id) => locked.includes(id)) ? 'Unlock' : 'Lock position', () => store.toggleLock(targets))}
           {menu.node && live && item('Terminate', () => targets.forEach((nodeId) => sim.inject({ type: 'kill', nodeId })))}
@@ -226,10 +247,53 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
           {readOnly && !live && <p className="small px-3 py-1 text-slate-400">Read-only. Press Run to try failures.</p>}
         </div>
       )}
+      {!readOnly && selected.length > 1 && (
+        <div className="popover small absolute left-1/2 top-[68px] z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap py-1 pl-3 pr-1">
+          <span className="text-slate-400">{selected.length} selected</span>
+          <button className="btn btn-secondary !h-7" title="Group (⌘G)" onClick={() => useCanvas.setState({ naming: selected })}>Group and name</button>
+        </div>
+      )}
+      {renaming && (
+        <AskName
+          title="Rename" action="Rename" initial={graph.nodes.find((n) => n.id === renaming)?.label ?? ''}
+          onClose={() => setRenaming(null)}
+          onDone={(name) => { store.rename(renaming, name); setRenaming(null); }}
+        />
+      )}
+      {naming && (
+        <AskName
+          title="Name this group" action="Group"
+          initial={graph.nodes.find((n) => naming.includes(n.id) && n.group)?.group ?? ''}
+          onClose={() => useCanvas.setState({ naming: null })}
+          onDone={(name) => { store.setGroup(naming, name); useCanvas.setState({ naming: null }); }}
+        />
+      )}
       {children}
       <Inspector />
       <InfoCard />
       <Guide />
+    </div>
+  );
+}
+
+/** A named frame around some nodes. Its name selects them all, so they can be moved together. */
+function GroupFrame({ name, members, readOnly }: { name: string; members: GraphNode[]; readOnly: boolean }) {
+  const x = Math.min(...members.map((n) => n.position.x)) - 20;
+  const y = Math.min(...members.map((n) => n.position.y)) - 36;
+  const w = Math.max(...members.map((n) => n.position.x)) + NODE + 20 - x;
+  const h = Math.max(...members.map((n) => n.position.y)) + NODE + 56 - y;
+  const ids = members.map((n) => n.id);
+  return (
+    <div className="group-frame" style={{ left: x, top: y, width: w, height: h }}>
+      <div className="group-name nodrag nopan">
+        <button title="Select the whole group" onClick={() => useCanvas.getState().select(ids)}>{name}</button>
+        {!readOnly && (
+          <>
+            <button aria-label={`Rename group ${name}`} title="Rename" onClick={() => useCanvas.setState({ naming: ids })}>✎</button>
+            <button aria-label={`Ungroup ${name}`} title="Ungroup" onClick={() => useCanvas.getState().setGroup(ids, null)}>×</button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

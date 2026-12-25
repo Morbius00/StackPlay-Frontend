@@ -48,6 +48,10 @@ interface CanvasState {
   copy: () => void;
   paste: () => void;
   group: (ids: string[]) => void;
+  /** Nodes waiting for a group name. */
+  naming: string[] | null;
+  /** Puts nodes in the named group, or takes them out of theirs with null. */
+  setGroup: (ids: string[], name: string | null) => void;
   toggleLock: (ids: string[]) => void;
   undo: () => void;
   redo: () => void;
@@ -114,7 +118,7 @@ export const useCanvas = create<CanvasState>((set, get) => ({
     const { graph, readOnly, edit } = get();
     if (readOnly) return null;
     if (graph.nodes.length >= LIMITS.graph.maxNodes) {
-      toast(`A design can have at most ${LIMITS.graph.maxNodes} nodes.`);
+      toast(`A design can have at most ${LIMITS.graph.maxNodes} nodes.`, 'error');
       return null;
     }
     const node = newNode(kind, x, y, graph.nodes, name);
@@ -148,7 +152,7 @@ export const useCanvas = create<CanvasState>((set, get) => ({
       : graph.edges.length >= LIMITS.graph.maxEdges ? 'This design has the most links it can hold.'
       : null;
     if (why) {
-      toast(why);
+      toast(why, 'error');
       set({ shake: target });
       setTimeout(() => set({ shake: null }), 350);
       return false;
@@ -219,6 +223,14 @@ export const useCanvas = create<CanvasState>((set, get) => ({
     const used = new Set(graph.nodes.map((n) => n.zone));
     for (let i = 0; used.has(zone); i++) zone = `zone-${String.fromCharCode(98 + i)}`;
     edit((g) => ({ ...g, nodes: g.nodes.map((n) => (ids.includes(n.id) ? { ...n, zone: ungroup ? undefined : zone } : n)) }));
+  },
+
+  naming: null,
+
+  setGroup: (ids, name) => {
+    const { readOnly, edit } = get();
+    if (readOnly) return;
+    edit((g) => ({ ...g, nodes: g.nodes.map((n) => (ids.includes(n.id) ? { ...n, group: name?.trim().slice(0, 40) || undefined } : n)) }));
   },
 
   toggleLock: (ids) =>

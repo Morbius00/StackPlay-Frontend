@@ -1,3 +1,4 @@
+import { StackyDock, StackyStart } from '../features/stacky/Stacky';
 import { Loader } from '../app/Loader';
 /** The canvas workspace: playground, your designs, presets and shared links. */
 import { ReactFlowProvider } from '@xyflow/react';
@@ -26,7 +27,7 @@ import { useAuth } from '../lib/auth';
 import { runShared, startLive, useLive, type Role } from '../lib/live';
 import { isLocal, parseGraph, pending, repo, type Design } from '../lib/repo';
 import { startAutosave, useSave, type Autosave } from '../lib/save';
-import { toast } from '../lib/toast';
+import { toast, useErrorToast } from '../lib/toast';
 import { emptyGraph, type GraphNode } from '../shared/graph';
 
 export type Mode = 'playground' | 'own' | 'preset' | 'shared';
@@ -69,6 +70,7 @@ function StudioView({ mode }: { mode: Mode }) {
   const ready = useAuth((s) => s.ready);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  useErrorToast(problem);
   /** The problem is a failed load worth retrying, not a design that is not there. */
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState('Traffic');
@@ -84,6 +86,8 @@ function StudioView({ mode }: { mode: Mode }) {
   const saveStatus = useSave((s) => s.status);
   const liveRole = useLive((s) => s.role);
   const lost = useLive((s) => s.lost);
+  useErrorToast(lost);
+  useErrorToast(useSim((s) => (s.status === 'error' ? s.error : null)));
   const sharedRun = useLive((s) => s.run);
   const scenariosChanged = useLive((s) => s.scenariosChanged);
   const [mine, setMine] = useState<ScenarioChoice[]>([]);
@@ -210,7 +214,7 @@ function StudioView({ mode }: { mode: Mode }) {
         setMeta((m) => m && { ...m, id, title: design?.title ?? m.title });
         navigate(`/a/${id}`, { replace: true });
       })
-      .catch((e) => toast(`Not saved yet. ${messageOf(e)}`))
+      .catch((e) => toast(`Not saved yet. ${messageOf(e)}`, 'error'))
       .finally(() => (creating.current = false));
   }, [version, mode, meta]);
 
@@ -223,7 +227,7 @@ function StudioView({ mode }: { mode: Mode }) {
       await autosave.current?.flush();
       await repo.addRun(designId, result.graph, result.summary, result.scenario, result.scenarioId);
       setRefresh((n) => n + 1);
-    })().catch((e) => toast(`This run was not saved. ${messageOf(e)}`));
+    })().catch((e) => toast(`This run was not saved. ${messageOf(e)}`, 'error'));
   }, [result?.runId]);
 
   const saveVersion = useCallback(() => setDialog('version'), []);
@@ -239,7 +243,7 @@ function StudioView({ mode }: { mode: Mode }) {
       const chosen = useSim.getState().scenario;
       const fresh = list.find((s) => s.id === chosen?.id);
       if (fresh && JSON.stringify(fresh) !== JSON.stringify(chosen)) useSim.getState().chooseScenario(fresh);
-    }, (e) => toast(`Your scenarios could not be loaded. ${messageOf(e)}`));
+    }, (e) => toast(`Your scenarios could not be loaded. ${messageOf(e)}`, 'error'));
     return () => {
       gone = true;
     };
@@ -264,7 +268,7 @@ function StudioView({ mode }: { mode: Mode }) {
       toast('Forked. This copy is yours to change.');
       navigate(`/a/${id}`);
     } catch (e) {
-      toast(messageOf(e));
+      toast(messageOf(e), 'error');
     }
   }
 
@@ -347,7 +351,8 @@ function StudioView({ mode }: { mode: Mode }) {
             <button className="edge-tab right-0 rounded-l-md !border-r-0 max-md:hidden" aria-label={showPanel ? 'Hide panel' : 'Show panel'} aria-expanded={showPanel} onClick={() => setShowPanel(!showPanel)}>{showPanel ? '›' : '‹'}</button>
             <Canvas>
               <Toolbar status={!viewing && designId ? saveStatus : undefined} onSaveVersion={!viewing && designId ? saveVersion : undefined} />
-              {meta && <EmptyHint />}
+              {meta && <EmptyHint stacky={viewing ? undefined : <StackyStart target={{ designId: meta.id, workspaceId: meta.workspaceId }} />} />}
+              {meta && !viewing && <StackyDock target={{ designId: meta.id, workspaceId: meta.workspaceId }} />}
               {!meta && !problem && <Loader fill label="Opening the design…" />}
               {simStatus === 'error' && (
                 <div className="surface absolute left-1/2 top-1/2 z-20 w-72 -translate-x-1/2 -translate-y-1/2 p-4 text-center" role="alert">
@@ -401,7 +406,7 @@ function StudioView({ mode }: { mode: Mode }) {
               setRefresh((n) => n + 1);
               toast('Version saved.');
             } catch (e) {
-              toast(messageOf(e));
+              toast(messageOf(e), 'error');
             }
           }} />
       )}
@@ -414,7 +419,7 @@ function StudioView({ mode }: { mode: Mode }) {
               await repo.patch(designId, { title });
               setMeta((m) => m && { ...m, title });
             } catch (e) {
-              toast(messageOf(e));
+              toast(messageOf(e), 'error');
             }
           }} />
       )}
@@ -453,15 +458,16 @@ function addStarter() {
   useCanvas.setState((s) => ({ loads: s.loads + 1 }));
 }
 
-function EmptyHint() {
+function EmptyHint({ stacky }: { stacky?: React.ReactNode }) {
   const empty = useCanvas((s) => s.graph.nodes.length === 0);
   if (!empty) return null;
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center">
       <div>
         <EmptyRack />
-        <p className="h3">Start with a Users node</p>
-        <p className="mt-1">Drag it from the left, add a service, and connect them. Then press Run.</p>
+        <p className="h3">{stacky ? 'Tell Stacky what you want to build' : 'Start with a Users node'}</p>
+        <p className="mt-1">{stacky ? 'Or drag a Users node from the left, add a service, and connect them.' : 'Drag it from the left, add a service, and connect them. Then press Run.'}</p>
+        {stacky && <div className="mt-4 flex justify-center">{stacky}</div>}
         <div className="pointer-events-auto mt-4 flex flex-wrap justify-center gap-2">
           <button className="btn btn-primary" onClick={addStarter}>Start with an example</button>
           <Link to="/explore" className="btn btn-secondary">Open a preset instead</Link>

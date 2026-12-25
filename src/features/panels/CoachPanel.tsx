@@ -9,6 +9,7 @@ import { clock, findHints, type Hint } from '../simulation/hints';
 import { Mascot } from '../../app/Mascot';
 import { CoachAvatar } from './CoachAvatar';
 import { useSim, type Finished } from '../simulation/store';
+import { useErrorToast } from '../../lib/toast';
 
 interface Insight {
   title: string;
@@ -125,6 +126,7 @@ export function CoachPanel({ designId }: { designId: string | null }) {
   const [thread, setThread] = useState<{ id: string; turns: { q: string; a?: string }[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useErrorToast(error);
   const hints = useMemo(() => result?.hints ?? findHints(graph), [result, graph]);
   const canAsk = !!user && !!designId && !isLocal(designId);
 
