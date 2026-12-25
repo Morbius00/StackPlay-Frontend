@@ -163,6 +163,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       <DotGrid />
       {!reduced && <BeamLayer flow={instance} />}
       <ReactFlow
+        proOptions={{ hideAttribution: true }}
         className="!absolute !inset-0"
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
         onInit={setInstance}

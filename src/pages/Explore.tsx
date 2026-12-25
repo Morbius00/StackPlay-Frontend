@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { BrandMark } from '../app/BrandMark';
+import { BrandLogo } from '../app/BrandLogo';
 import { Thumbnail } from '../app/Thumbnail';
 import { TopBar } from '../app/ui';
-import { CATEGORY, DIFFICULTY, DISCLAIMER, PRESETS } from '../features/presets/catalog';
+import { CATEGORY, DIFFICULTY, DISCLAIMER, PRESETS, presetsAt } from '../features/presets/catalog';
+import { useUi } from '../lib/ui';
 import { thumbOf } from '../lib/repo';
 
 const FILTERS = ['All', ...new Set(PRESETS.map((p) => CATEGORY[p.slug]!))];
@@ -33,9 +34,11 @@ export default function Explore() {
       document.removeEventListener('keydown', key);
     };
   }, [open]);
-  const thumbs = useMemo(() => Object.fromEntries(PRESETS.map((p) => [p.slug, thumbOf(p.graph)])), []);
+  const detail = useUi((s) => s.detail);
+  const all = presetsAt(detail);
+  const thumbs = useMemo(() => Object.fromEntries(all.map((p) => [p.slug, thumbOf(p.graph)])), [all]);
   const q = query.trim().toLowerCase();
-  const list = PRESETS.filter((p) => (filter === 'All' || CATEGORY[p.slug] === filter) && (!q || `${p.title} ${p.description} ${CATEGORY[p.slug]}`.toLowerCase().includes(q)));
+  const list = all.filter((p) => (filter === 'All' || CATEGORY[p.slug] === filter) && (!q || `${p.title} ${p.description} ${CATEGORY[p.slug]}`.toLowerCase().includes(q)));
   /** The light on a card follows the pointer. */
   const follow = (e: PointerEvent<HTMLElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -91,12 +94,11 @@ export default function Explore() {
               <Link to={`/explore/${p.slug}`} className="explore-card group" onPointerMove={follow}>
                 <div className="relative">
                   <Thumbnail thumb={thumbs[p.slug]!} className="explore-thumb aspect-[16/9] w-full [&_.thumb-flow]:opacity-0 [&_.thumb-flow]:transition-opacity group-hover:[&_.thumb-flow]:opacity-100 group-focus-visible:[&_.thumb-flow]:opacity-100" />
-                  <BrandMark slug={p.slug} size={44} className="absolute left-3.5 top-3.5" />
                   <span className="level-chip absolute right-3.5 top-3.5" data-level={DIFFICULTY[p.slug]}>{DIFFICULTY[p.slug]}</span>
                 </div>
                 <div className="flex flex-1 flex-col p-5">
                   <span className="small text-slate-400">{CATEGORY[p.slug]}</span>
-                  <h2 className="h3 mt-1">{p.title}</h2>
+                  <h2 className="brand-title mt-2.5"><BrandLogo slug={p.slug} title={p.title} scale={0.8} /></h2>
                   <p className="small mt-1.5 flex-1 text-slate-400">{p.description}</p>
                   <p className="small mt-4 flex items-center justify-between text-slate-400">
                     <span>{p.scenarios.length} scenarios · {p.graph.nodes.length} components</span>

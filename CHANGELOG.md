@@ -3,6 +3,13 @@
 The website and the API share one version number. To release: raise it in both repositories
 (`npm version patch --no-git-tag-version`, or `minor` for new features), add a section here, and push.
 
+## 1.2.0 (2026-12-26)
+
+- Thirteen more ready-made architectures: Netflix, Spotify, Dropbox, Discord, Google Pay, Zoom, ChatGPT, Claude, Figma, Flipkart, Google Maps, GitHub and TikTok.
+- Every ready-made design comes in a Simple and a Detailed level, switched from the View menu.
+- Real brand logos on Explore and the landing page.
+- Smaller fixes to the toolbar, the run-length selector and the landing page.
+
 ## 1.1.1 (2026-12-25)
 
 - The design editor fits phone and tablet screens.

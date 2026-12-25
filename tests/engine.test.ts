@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { findHints } from '../src/features/simulation/hints';
 import { Simulation } from '../src/features/simulation/engine';
 import { latencyMultiplier } from '../src/features/simulation/traffic';
+import { detailed } from '../src/features/presets/details';
 import { PRESETS } from '../src/features/presets/presets';
 import { GLOBAL_SCENARIOS } from '../src/features/presets/scenarios';
 import { defaultConfigOf } from '../src/features/presets/nodeTypes';
@@ -241,6 +242,34 @@ describe('presets', () => {
       const sim = new Simulation(PRESETS[0]!.graph, sc.config);
       while (!sim.done) sim.step();
       results.push(`global/${sc.key}: ${sim.summary().verdict} ${sim.summary().droppedPercent}%`);
+    }
+    console.log(results.join('\n'));
+  });
+});
+
+describe('detailed presets', () => {
+  it('add components without clashing with the simple design', () => {
+    for (const p of PRESETS.map(detailed)) {
+      const unique = (values: string[]) => expect(new Set(values).size, p.slug).toBe(values.length);
+      const ids = p.graph.nodes.map((n) => n.id);
+      unique(ids);
+      unique(p.graph.nodes.map((n) => `${n.position.x},${n.position.y}`));
+      unique(p.graph.edges.map((e) => e.id));
+      for (const e of p.graph.edges) expect(ids, `${p.slug}/${e.id}`).toEqual(expect.arrayContaining([e.source, e.target]));
+      expect(p.graph.nodes.length, p.slug).toBeGreaterThan(PRESETS.find((s) => s.slug === p.slug)!.graph.nodes.length + 3);
+    }
+  });
+
+  it('run every scenario', () => {
+    const results: string[] = [];
+    for (const p of PRESETS.map(detailed)) {
+      for (const sc of p.scenarios) {
+        const sim = new Simulation(p.graph, sc.config);
+        while (!sim.done) sim.step();
+        const s = sim.summary();
+        expect(Number.isFinite(s.p95LatencyMs + s.droppedPercent), `${p.slug}/${sc.key}`).toBe(true);
+        results.push(`D ${p.slug}/${sc.key}: ${s.verdict} ${s.droppedPercent}%`);
+      }
     }
     console.log(results.join('\n'));
   });

@@ -5,21 +5,16 @@
  * Logos belong to their owners. The presets are simplified teaching models, not the companies' systems.
  */
 import { useState } from 'react';
-import { siAirbnb, siBookmyshow, siInstagram, siSwiggy, siUber, siWhatsapp, siX, siZomato } from 'simple-icons';
+import { siAirbnb, siBookmyshow, siDiscord, siDropbox, siGooglepay, siNetflix, siSpotify, siZoom, siInstagram, siRazorpay, siSwiggy, siUber, siWhatsapp, siX, siYoutube, siZomato } from 'simple-icons';
 
 type Icon = { path: string; hex: string };
 
 const ICONS: Record<string, Icon> = {
-  swiggy: siSwiggy, zomato: siZomato, uber: siUber, chat: siWhatsapp, instagram: siInstagram, airbnb: siAirbnb, bookmyshow: siBookmyshow, x: siX,
+  swiggy: siSwiggy, zomato: siZomato, uber: siUber, chat: siWhatsapp, instagram: siInstagram, airbnb: siAirbnb, bookmyshow: siBookmyshow, x: siX, payments: siRazorpay, streaming: siYoutube,
+  netflix: siNetflix, spotify: siSpotify, dropbox: siDropbox, discord: siDiscord, googlepay: siGooglepay, zoom: siZoom,
 };
 /** Brands the library does not have: their logo comes from their website's own icon. */
 const SITES: Record<string, string> = { amazon: 'amazon.in', ola: 'olacabs.com' };
-/** Generic designs, with no company behind them. */
-const SYMBOLS: Record<string, { mark: string; from: string; to: string }> = {
-  payments: { mark: '₹', from: '#6f8cff', to: '#3552d8' },
-  streaming: { mark: '▶', from: '#ff5d7a', to: '#c2183f' },
-};
-
 /** A black logo disappears on a dark tile, so it is drawn in white. */
 const tint = (hex: string) => (parseInt(hex, 16) < 0x202020 ? '#ffffff' : `#${hex}`);
 
@@ -29,7 +24,6 @@ export function BrandMark({ slug, size = 40, className = '' }: { slug: string; s
   const base = { width: size, height: size, borderRadius: radius };
   const icon = ICONS[slug];
   const site = SITES[slug];
-  const symbol = SYMBOLS[slug];
 
   if (icon) {
     return (
@@ -45,10 +39,10 @@ export function BrandMark({ slug, size = 40, className = '' }: { slug: string; s
       </span>
     );
   }
-  const s = symbol ?? { mark: slug.slice(0, 1).toUpperCase(), from: '#6f8cff', to: '#3552d8' };
+  // A plain letter stands in.
   return (
-    <span aria-hidden="true" className={`brand-mark ${className}`} style={{ ...base, fontSize: size * 0.52, color: '#fff', background: `linear-gradient(150deg, ${s.from}, ${s.to})`, boxShadow: `0 8px 24px -10px ${s.to}, inset 0 1px 0 rgba(255,255,255,0.35)` }}>
-      {s.mark}
+    <span aria-hidden="true" className={`brand-mark ${className}`} style={{ ...base, fontSize: size * 0.52, color: '#fff', background: 'linear-gradient(150deg, #6f8cff, #3552d8)', boxShadow: '0 8px 24px -10px #3552d8, inset 0 1px 0 rgba(255,255,255,0.35)' }}>
+      {slug.slice(0, 1).toUpperCase()}
     </span>
   );
 }

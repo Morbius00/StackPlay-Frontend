@@ -1,6 +1,6 @@
 import { StackyPet } from '../features/stacky/StackyPet';
 import { Link } from 'react-router';
-import { BrandMark } from '../app/BrandMark';
+import { BRAND_COLOURS, BrandLogo } from '../app/BrandLogo';
 import { TopBar } from '../app/ui';
 import { PRESETS } from '../features/presets/catalog';
 import { Architectures } from './landing/Architectures';
@@ -48,16 +48,20 @@ function Heading({ kicker, title, text, action, compact }: { kicker: string; tit
 function Marquee() {
   return (
     <div className="lp-marquee">
-      <div>
-        {[false, true].map((copy) => (
-          <ul key={String(copy)} aria-hidden={copy || undefined} aria-label={copy ? undefined : 'Reference systems'}>
-            {PRESETS.map((p) => (
-              <li key={p.slug}>
-                <Link to={`/explore/${p.slug}`} tabIndex={copy ? -1 : undefined}><BrandMark slug={p.slug} size={28} />{p.title}</Link>
-              </li>
-            ))}
-          </ul>
-        ))}
+      <p className="lp-marquee-title">Practise on systems shaped like</p>
+      <div className="lp-track">
+        {/* A longer row takes longer, so it drifts at the same speed however many there are. */}
+        <div style={{ animationDuration: `${PRESETS.length * 4}s` }}>
+          {[false, true].map((copy) => (
+            <ul key={String(copy)} aria-hidden={copy || undefined} aria-label={copy ? undefined : 'Reference systems'}>
+              {PRESETS.map((p) => (
+                <li key={p.slug}>
+                  <Link style={{ '--brand': BRAND_COLOURS[p.slug] } as React.CSSProperties} to={`/explore/${p.slug}`} tabIndex={copy ? -1 : undefined}><BrandLogo slug={p.slug} title={p.title} /></Link>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -68,7 +72,8 @@ export default function Landing() {
     <div className="overflow-x-clip">
       <TopBar floating />
 
-      <div className="hero relative flex min-h-[100svh] flex-col">
+      {/* One screen tall, but no taller than its contents need: a phone asking for the desktop site reports a very tall screen. */}
+      <div className="hero relative flex min-h-[min(100svh,1000px)] flex-col">
         <HeroBackground />
         <section className="relative mx-auto w-full max-w-[1200px] px-5">
           <div className="flex flex-col items-center pt-[clamp(88px,13svh,132px)] text-center">
@@ -171,7 +176,7 @@ export default function Landing() {
 
       <footer className="border-t border-line-soft">
         <div className="small mx-auto flex max-w-[1200px] flex-wrap justify-between gap-6 px-5 py-10 text-slate-400">
-          <p className="max-w-[44ch]">Company presets are simplified educational models, not real architectures. Names belong to their owners. <span className="whitespace-nowrap text-slate-500">Version {__APP_VERSION__}</span></p>
+          <p className="max-w-[44ch]">Company presets are simplified educational models, not real architectures. Names and logos belong to their owners, and Stackplay is not affiliated with them. <span className="whitespace-nowrap text-slate-500">Version {__APP_VERSION__}</span></p>
           <nav className="flex gap-6" aria-label="Footer">
             <Link to="/explore" className="hover:text-bone-100">Explore</Link>
             <Link to="/playground" className="hover:text-bone-100">Playground</Link>

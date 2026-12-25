@@ -28,6 +28,7 @@ import { runShared, startLive, useLive, type Role } from '../lib/live';
 import { isLocal, parseGraph, pending, repo, type Design } from '../lib/repo';
 import { startAutosave, useSave, type Autosave } from '../lib/save';
 import { toast, useErrorToast } from '../lib/toast';
+import { useUi } from '../lib/ui';
 import { emptyGraph, type GraphNode } from '../shared/graph';
 
 export type Mode = 'playground' | 'own' | 'preset' | 'shared';
@@ -81,6 +82,7 @@ function StudioView({ mode }: { mode: Mode }) {
   const [showLibrary, setShowLibrary] = useState(true);
   const [showPanel, setShowPanel] = useState(true);
   const wide = useWide();
+  const detail = useUi((s) => s.detail);
   const autosave = useRef<Autosave | null>(null);
   const loaded = useRef<string | null>(null);
   const saveStatus = useSave((s) => s.status);
@@ -111,7 +113,7 @@ function StudioView({ mode }: { mode: Mode }) {
   // Load whatever the address points at.
   useEffect(() => {
     if (!ready) return;
-    const key = `${mode}:${routeId ?? slug ?? ''}:${reload}`;
+    const key = `${mode}:${routeId ?? slug ?? ''}:${reload}:${mode === 'preset' && detail}`;
     // A new draft that has just been saved keeps the canvas it already has.
     if (loaded.current === key) return;
     loaded.current = key;
@@ -133,7 +135,7 @@ function StudioView({ mode }: { mode: Mode }) {
         return;
       }
       if (mode === 'preset') {
-        const p = presetBySlug(slug!);
+        const p = presetBySlug(slug!, detail);
         if (!p) return setProblem('There is no preset with that name.');
         useCanvas.getState().load(p.graph, true);
         setMeta({ title: p.title, id: null, description: p.description, learnNotes: p.learnNotes, scenarios: choices(p.scenarios) });
@@ -187,7 +189,7 @@ function StudioView({ mode }: { mode: Mode }) {
       // Only a load that is still in flight is abandoned.
       gone = true;
     };
-  }, [mode, routeId, slug, ready, reload]);
+  }, [mode, routeId, slug, ready, reload, mode === 'preset' && detail]);
 
   useEffect(() => () => {
     autosave.current?.stop();

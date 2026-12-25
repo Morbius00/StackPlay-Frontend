@@ -1,5 +1,6 @@
 import { useReactFlow, useViewport } from '@xyflow/react';
 import { useState } from 'react';
+import { useMatch } from 'react-router';
 import { useUi } from '../../lib/ui';
 import { FRAME } from './Canvas';
 import { setRunLength, sim, useSim } from '../simulation/store';
@@ -26,7 +27,7 @@ function RunLength() {
   const busy = useSim((s) => s.status === 'running' || s.status === 'paused');
   const options = [...new Set([...LENGTHS, seconds])].sort((a, b) => a - b);
   return (
-    <select className="run-length mono" aria-label="Run length" title={busy ? 'Reset the run to change its length' : 'How long the run lasts'} value={seconds} disabled={busy} onChange={(e) => setRunLength(Number(e.target.value))}>
+    <select className="run-length select-arrow mono" aria-label="Run length" title={busy ? 'Reset the run to change its length' : 'How long the run lasts'} value={seconds} disabled={busy} onChange={(e) => setRunLength(Number(e.target.value))}>
       {options.map((s) => <option key={s} value={s}>{lengthLabel(s)}</option>)}
     </select>
   );
@@ -50,6 +51,8 @@ export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string
   const { zoom } = useViewport();
   const prefs = useUi();
   const [view, setView] = useState(false);
+  // Only the ready-made designs come in a simple and a detailed level.
+  const isPreset = !!useMatch('/explore/:slug');
   const running = status === 'running';
 
   return (
@@ -91,6 +94,16 @@ export function Toolbar({ status: saveStatus, onSaveVersion }: { status?: string
         {running && <span className="absolute bottom-0 left-4 right-4 h-px"><span className="block h-px bg-ok" style={{ width: `${progress * 100}%` }} /></span>}
         {view && (
           <div className="popover absolute right-0 top-[calc(100%+8px)] w-72 space-y-3 p-3">
+            {isPreset && (
+              <div className="small flex items-center justify-between border-b border-line-soft pb-3">
+                <span>Design</span>
+                <div className="flex" role="group" aria-label="Level of detail">
+                  {([['Simple', false], ['Detailed', true]] as const).map(([label, value]) => (
+                    <button key={label} className={`btn !h-8 !px-3 ${prefs.detail === value ? 'bg-ink-700 !text-bone-50' : 'btn-ghost !text-slate-400'}`} aria-pressed={prefs.detail === value} onClick={() => prefs.set({ detail: value })}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             {([
               ['Run log', !prefs.hideGuide, (v: boolean) => prefs.set({ hideGuide: !v })],
               ['Lower effects', prefs.lowEffects, (v: boolean) => prefs.set({ lowEffects: v })],

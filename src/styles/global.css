@@ -110,8 +110,6 @@
 }
 
 .react-flow { --xy-background-color: transparent; background: transparent !important; }
-.react-flow__attribution { background: transparent !important; font-size: 10px; opacity: 0.45; }
-.react-flow__attribution a { color: var(--slate-400) !important; }
 .react-flow__minimap { background: var(--ink-850) !important; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
 .react-flow__selection, .react-flow__nodesselection-rect { border: 1px dashed var(--signal-focus) !important; background: color-mix(in srgb, var(--signal-focus) 6%, transparent) !important; }
 
@@ -227,7 +225,7 @@
 @media (hover: none) { .sp-info { opacity: 0.8; } }
 
 /* A wide log, centred under the canvas. The minimap sits above it. */
-.canvas-ground:has(.logs) .react-flow__minimap, .canvas-ground:has(.logs) .react-flow__attribution { bottom: 108px; }
+.canvas-ground:has(.logs) .react-flow__minimap { bottom: 108px; }
 .logs {
   position: absolute; z-index: 20; left: 16px; right: 16px; bottom: 12px; margin-inline: auto; max-width: 1040px; height: 96px;
   font-size: 12px; line-height: 20px;
@@ -638,12 +636,38 @@ select.select-arrow { appearance: none; padding-right: 34px; background-image: u
 .lp-cta-primary:hover { box-shadow: 0 10px 30px -10px rgba(190, 206, 255, 0.7); }
 
 
-.lp-marquee { overflow: hidden; border-block: 1px solid var(--line-soft); padding: 22px 0; mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent); }
-.lp-marquee > div { display: flex; width: max-content; animation: lp-drift 48s linear infinite; }
-.lp-marquee:hover > div, .lp-marquee:focus-within > div { animation-play-state: paused; }
-.lp-marquee ul { display: flex; gap: 48px; padding-right: 48px; }
-.lp-marquee a { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 14px; color: var(--slate-400); transition: color var(--dur-fast); }
-.lp-marquee a:hover { color: var(--bone-50); }
+/* The companies the presets are shaped like: a card each, lit in its own colour, drifting past. */
+.lp-marquee { position: relative; overflow: hidden; border-block: 1px solid var(--line-soft); padding: 26px 0 14px; }
+.lp-marquee-title { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 20px; font: 11px/16px var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; text-align: center; color: var(--slate-400); }
+.lp-marquee-title::before, .lp-marquee-title::after { content: ''; width: min(90px, 12vw); height: 1px; background: linear-gradient(90deg, transparent, var(--signal-focus)); }
+.lp-marquee-title::after { transform: scaleX(-1); }
+@media (max-width: 480px) { .lp-marquee-title { gap: 8px; font-size: 10px; letter-spacing: 0.08em; white-space: nowrap; } .lp-marquee-title::before, .lp-marquee-title::after { width: 16px; } }
+/* Padding leaves room for a card to lift and glow without being cut off. */
+.lp-track { overflow: hidden; padding: 16px 0 14px; mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent); }
+.lp-track > div { display: flex; width: max-content; animation: lp-drift 48s linear infinite; }
+.lp-marquee:hover .lp-track > div, .lp-marquee:focus-within .lp-track > div { animation-play-state: paused; }
+.lp-marquee ul { display: flex; gap: 52px; padding-right: 52px; }
+/* Bare by default; the one you point at gets a box lit in its brand's colour. */
+.lp-marquee a { position: relative; isolation: isolate; display: flex; align-items: center; gap: 16px; height: 64px; white-space: nowrap; font-size: 15px; font-weight: 600; color: var(--slate-400); transition: transform var(--dur-base) var(--ease-out-soft), color var(--dur-fast); }
+.lp-marquee a::before {
+  content: ''; position: absolute; z-index: -1; inset: -4px -20px; border-radius: 16px; opacity: 0; transition: opacity var(--dur-base);
+  border: 1px solid color-mix(in srgb, var(--brand) 60%, transparent);
+  background: radial-gradient(120% 110% at 50% 120%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 70%), var(--ink-900);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 28px -18px var(--brand);
+}
+.lp-marquee a:hover, .lp-marquee a:focus-visible { transform: translateY(-3px); color: var(--bone-50); }
+.lp-marquee a:hover::before, .lp-marquee a:focus-visible::before { opacity: 1; }
+.lp-marquee img { width: auto; max-width: none; flex: none; transition: filter var(--dur-base); }
+.lp-marquee a:hover img, .lp-marquee a:focus-visible img { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--brand) 70%, transparent)); }
+/* A thin rule between the company's name and what its system does. */
+/* A card's heading: the company's full logo, then what the design does. */
+.brand-title { position: relative; display: flex; align-items: center; gap: 12px; min-height: 32px; font-size: 13px; font-weight: 600; color: var(--slate-400); }
+.brand-title img { width: auto; max-width: 62%; flex: none; object-fit: contain; object-position: left; }
+.brand-title .brand-what { padding-left: 12px; border-left: 1px solid var(--line); line-height: 18px; }
+.brand-lockup { display: inline-flex; flex: none; align-items: center; gap: 8px; color: var(--bone-50); line-height: 1; letter-spacing: -0.02em; }
+.brand-lockup b { font-weight: 650; }
+.brand-lockup img { max-width: none; }
+.lp-marquee .brand-what { padding-left: 16px; border-left: 1px solid var(--line); line-height: 18px; }
 @keyframes lp-drift { to { transform: translateX(-50%); } }
 
 .lp-steps { position: relative; --p: 0; }
@@ -771,7 +795,8 @@ select.select-arrow { appearance: none; padding-right: 34px; background-image: u
 .group-name button:first-child { overflow: hidden; text-overflow: ellipsis; }
 .group-name button:hover { background: var(--ink-700); }
 .run-length { height: 32px; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--ink-800); color: var(--bone-100); font-size: 12px; }
-.run-length:disabled { opacity: 0.5; }
+select.run-length { padding: 0 28px 0 10px; background-position: right 10px center; cursor: pointer; }
+.run-length:disabled { opacity: 0.5; cursor: default; }
 .stacky-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
 .stacky-face { width: 56px; height: 56px; flex: none; object-fit: contain; }
 .stacky-stop { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: 999px; transition: border-color var(--dur-fast), background var(--dur-fast); }
