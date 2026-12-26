@@ -3,6 +3,15 @@
 The website and the API share one version number. To release: raise it in both repositories
 (`npm version patch --no-git-tag-version`, or `minor` for new features), add a section here, and push.
 
+## 1.3.0 (2026-12-26)
+
+- Crisis mode: solve production incidents in a drawn office, with company cases, a rank and badges, hints from Stacky and a progress record. It is proprietary and not under the open-source licence (see LICENSE-CRISIS.md).
+- A design score meter that rates the architecture on the canvas.
+- Export the design as starter code, with a download as a zip.
+- Landing page: a Crisis mode section and demo, an isometric scene, and a reworked How it works.
+- New Paytm, PhonePe and Zerodha logos; reworked Docs, Explore and Profile pages.
+- Security headers (content security policy and others) on the deployed site, and copyright notices kept in the built files.
+
 ## 1.2.1 (2026-12-26)
 
 - Open source under the GNU AGPL-3.0 with a credit notice (LICENSE and NOTICE), and a copyright line in the footer.

@@ -25,7 +25,7 @@ export function Diagnose() {
         {INCIDENTS.map((x, k) => <button key={x.name} className={`btn btn-secondary !h-8 ${k === i ? 'chosen' : ''}`} aria-pressed={k === i} onClick={() => setI(k)}>{x.name}</button>)}
       </div>
       <div key={i} className="enter mt-6 flex flex-wrap items-start gap-10">
-        <div className="sp-node mt-6 flex-none" data-health={it.health} aria-hidden="true">
+        <div className="sp-node sp-front mt-6 flex-none" data-health={it.health} aria-hidden="true">
           <div className="sp-body"><NodeArt kind={it.kind} className="sp-art" /></div>
           <div className="sp-ring" />
           <div className="absolute left-1/2 top-[104px] w-36 -translate-x-1/2 text-center">

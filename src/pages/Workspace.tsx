@@ -356,7 +356,7 @@ function View({ view }: { view: string }) {
 
   const shell = (main: React.ReactNode) => (
     <div className="relative flex min-h-full flex-col overflow-x-clip">
-      <div className="docs-glow" aria-hidden="true" />
+      <div className="page-sky" aria-hidden="true" />
       <TopBar />
       <div className="relative flex flex-1 max-md:flex-col">
         <aside className="ws-aside" aria-label="Workspaces">

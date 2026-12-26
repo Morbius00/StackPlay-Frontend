@@ -28,6 +28,20 @@ const SECTIONS: Section[] = [
     ['Failure injection', 'During a run, select a node to terminate it, inject latency or flush its cache. Right-click a link to cut it.'],
     ['Replay', 'Click the timeline to jump to a moment. The same seed gives the same run.'],
   ] },
+  { id: 'stacky', title: 'Stacky, score and code', blurb: 'Help with a design, and taking it further.', rows: [
+    ['Ask Stacky to build', 'Sign in, describe your app, and Stacky builds it on your canvas. You can change anything it made.'],
+    ['Ask Stacky to explain', 'After a run, Stacky says what broke, why, and what to try. Explaining never changes your design. There is a daily limit on messages.'],
+    ['Design strength', 'A score in the coach tab for how well the design holds up: copies of each part, a front door, caching and more. It lists what to fix. It is a guide, not a guarantee.'],
+    ['Get code', 'In the coach tab, turns your design into a starter project. Services call each other; database and queue code is left for you to write.'],
+  ] },
+  { id: 'crisis', title: 'Crisis mode', blurb: 'Production is down and you are on call.', rows: [
+    ['Who can play', 'The tutorial is open to everyone. The company incidents and warm-ups need you to sign in.'],
+    ['Find the fault', 'When the alarm goes, press “Go to the problem” and click a server or its name tag. Red means it is struggling. Read its clue.'],
+    ['Fix it', 'Press “Fix the system”, then add parts, change links or change settings. The clock waits while you do. Then roll it out.'],
+    ['Win', 'Keep failures under 2% for 10 seconds. User trust drains while requests fail.'],
+    ['Score and rank', 'Extra rollouts, money spent and hints lower your score. Your best score on each incident adds up to your rank.'],
+    ['Made-up incidents', 'They are practice scenarios, not real incidents or the real systems of the companies named. Stackplay is not affiliated with those companies.'],
+  ] },
   { id: 'keys', title: 'Keys', blurb: 'Shortcuts for the canvas.', rows: [
     ['Space', 'Run or pause'], ['Enter', 'Open the focused node'], ['Arrows', 'Move the selection. Hold Shift for bigger steps'],
     ['Delete', 'Remove the selection'], ['Ctrl or ⌘ with Z, C, V, D, A', 'Undo, copy, paste, duplicate, select all'],
@@ -35,6 +49,12 @@ const SECTIONS: Section[] = [
   { id: 'limits', title: 'What the model leaves out', blurb: 'Where to trust the numbers, and where not to.', rows: [
     ['It is a fluid model', 'It moves requests per second, not individual requests. Numbers are good for comparing designs, not for sizing a real system.'],
     ['Presets are simplified', 'Company presets show common patterns for learning. They are not those companies’ real systems.'],
+  ] },
+  { id: 'licence', title: 'Licence and copyright', blurb: 'What you may reuse. © 2026 Raj Saha.', rows: [
+    ['Stackplay', <>Open source under <a className="text-bone-100 underline underline-offset-4" href="https://github.com/Morbius00/StackPlay-Frontend/blob/main/LICENSE" target="_blank" rel="noreferrer">AGPL-3.0</a>. Keep the credit, and share the source of any version you change and run.</>, 'Open source under AGPL-3.0. Keep the credit, and share the source of any version you change and run.'],
+    ['Crisis mode', 'Not open source. The office artwork, characters, incidents, text and sounds are all rights reserved. Do not copy, change, host or publish them, or present them as your own, without written permission.'],
+    ['Name and mascot', 'The Stackplay name and logo and the Stacky mascot are not covered by the open-source licence.'],
+    ['Other companies', 'Company names and logos belong to their owners.'],
   ] },
 ];
 
@@ -71,7 +91,7 @@ export default function Docs() {
 
   return (
     <div className="relative overflow-x-clip">
-      <div className="docs-glow" aria-hidden="true" />
+      <div className="page-sky" aria-hidden="true" />
       <TopBar />
       <main className="relative mx-auto max-w-[1080px] px-5 pb-28 pt-12">
         <header className="enter max-w-[640px]">

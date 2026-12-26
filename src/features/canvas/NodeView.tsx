@@ -103,7 +103,7 @@ export const NodeView = memo(function NodeView({ id, selected }: NodeProps) {
         e.currentTarget.style.setProperty('--my', `${(e.clientY - box.top) / zoom}px`);
       }}
     >
-      <div className="sp-body" style={m?.resizing ? { transform: 'scale(1.08)' } : undefined}>
+      <div className="sp-body" style={m?.resizing ? { scale: '1.08' } : undefined}>
         <NodeArt kind={node.kind} className="sp-art" cracked={health === 'down' && m?.restartingIn === undefined} fill={node.kind === 'queue' || node.kind === 'stream' ? m?.queueFill : undefined} />
         {locked && <span className="absolute right-1.5 top-1 text-[9px] text-slate-400">locked</span>}
         {!!m?.verticalSteps && <span className="absolute left-1.5 top-1 text-[11px] leading-none text-bone-100" aria-label="scaled up">↑</span>}

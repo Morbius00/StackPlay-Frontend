@@ -6,6 +6,7 @@ import { PRESETS } from '../features/presets/catalog';
 import { Architectures } from './landing/Architectures';
 import { Bento } from './landing/Bento';
 import { ContactForm } from './landing/ContactForm';
+import { CrisisSection } from './landing/CrisisSection';
 import { Diagnose } from './landing/Diagnose';
 import { FooterMark } from './landing/FooterMark';
 import { HeroBackground } from './landing/HeroBackground';
@@ -14,21 +15,12 @@ import { HowItWorks } from './landing/HowItWorks';
 import { Reveal } from './landing/Reveal';
 import { StackyDemo } from './landing/StackyDemo';
 
-const CONCEPTS: [string, string, string][] = [
-  ['Load balancing', 'Spread requests across instances and see health checks drop a dead one.', '/explore/swiggy'],
-  ['Autoscaling', 'Set thresholds and start-up time, then watch capacity trail the traffic.', '/explore/zomato'],
-  ['Caching', 'Measure how much load a cache absorbs, and what a flush costs.', '/explore/streaming'],
-  ['Queues and back pressure', 'Move slow work behind a queue and watch its depth under a spike.', '/explore/chat'],
-  ['Circuit breakers', 'Stop one failing dependency from taking its callers down with it.', '/explore/payments'],
-  ['Zone failure', 'Lose a whole zone and find the single points of failure.', '/explore/uber'],
-];
-
 const FAQ: [string, string][] = [
   ['Does it run real servers?', 'No. A simulation engine in your browser models requests per second, capacity, queues and latency. Nothing is deployed and nothing can run up a bill.'],
   ['How accurate are the numbers?', 'They are good for comparing one design with another and for learning why systems fail. They are not a capacity plan for a production system.'],
   ['Are these the real architectures of those companies?', 'No. Each one is a simplified educational model of that kind of product. Names belong to their owners.'],
   ['Will Stacky design the system for me?', 'Yes, if you ask. Type what you want into your workspace, or click Stacky on the canvas, and watch it being built. You can change anything afterwards, and one undo takes it all back. The coach that explains a run never changes your design.'],
-  ['Do I need an account?', 'Not to explore and run the ready-made architectures. Building your own, forking and collaborating need a free account.'],
+  ['Do I need an account?', 'Not to explore and run the ready-made architectures, or to play the Crisis mode tutorial. The incidents, building your own, forking and collaborating need a free account.'],
 ];
 
 /** A section heading: a small label, a big quiet title and one line under it. */
@@ -109,6 +101,12 @@ export default function Landing() {
           <Bento />
         </Reveal>
 
+        <Reveal id="crisis" className="lp-section cd-section">
+          <Heading compact kicker="New · Crisis mode" title="Production is down. You are on call." text="Walk into the office of a company you know, find what broke, rebuild the system by hand and win back your users."
+            action={<div className="flex flex-wrap gap-3"><Link to="/crisis/training" className="lp-cta lp-cta-primary">Play the tutorial</Link><Link to="/crisis" className="lp-cta">See the incidents</Link></div>} />
+          <CrisisSection />
+        </Reveal>
+
         <Reveal id="stacky" className="lp-section sd-section">
           <Heading compact kicker="Build with Stacky" title="Describe your app. Watch it get built." text="Tell Stacky your idea in a sentence. It plans the architecture, then adds every component and link on your canvas while you watch."
             action={<Link to="/playground?new" className="lp-cta lp-cta-primary">Try it with your idea</Link>} />
@@ -129,20 +127,6 @@ export default function Landing() {
             </div>
             <Diagnose />
           </div>
-        </Reveal>
-
-        <Reveal className="lp-section">
-          <Heading kicker="Practise" title="The concepts that matter" />
-          <ul className="lp-bento">
-            {CONCEPTS.map(([title, text, to]) => (
-              <li key={title} className="lp-cell !p-0">
-                <Link to={to} className="lp-concept group">
-                  <span className="flex justify-between text-[17px] text-bone-50">{title}<span aria-hidden="true" className="text-slate-500 transition-transform group-hover:translate-x-1 group-hover:text-bone-50">→</span></span>
-                  <span className="mt-2 block text-slate-400">{text}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </Reveal>
 
         <Reveal className="lp-section">
@@ -191,7 +175,7 @@ export default function Landing() {
               <p className="text-balance text-[18px] font-medium leading-[26px] tracking-[-0.02em] text-bone-50">Draw a system, send it traffic and find what gives way first.</p>
               <nav className="mt-5 grid grid-cols-2 gap-6 text-left" aria-label="Footer">
                 {([
-                  ['Product', [['Explore', '/explore'], ['Playground', '/playground'], ['Docs', '/docs']]],
+                  ['Product', [['Explore', '/explore'], ['Playground', '/playground'], ['Crisis', '/crisis'], ['Docs', '/docs']]],
                   ['Account', [['Sign in', '/login'], ['Create account', '/signup']]],
                 ] as const).map(([heading, links]) => (
                   <div key={heading} className="max-md:text-center">
@@ -207,7 +191,7 @@ export default function Landing() {
           </div>
           {/* The copyright notice the licence asks every copy to keep a credit beside. See NOTICE. */}
           <div className="relative mt-7 flex flex-col items-center gap-1 border-t border-line-soft pt-4 text-center text-slate-500 md:flex-row md:justify-between md:text-left">
-            <p className="small">© 2026 Raj Saha. Open source under <a className="underline hover:text-bone-100" href="https://github.com/Morbius00/StackPlay-Frontend/blob/main/LICENSE" target="_blank" rel="noreferrer">AGPL-3.0</a>, with no warranty.</p>
+            <p className="small">© 2026 Raj Saha. Open source under <a className="underline hover:text-bone-100" href="https://github.com/Morbius00/StackPlay-Frontend/blob/main/LICENSE" target="_blank" rel="noreferrer">AGPL-3.0</a>, with no warranty. Crisis mode is not open source: all rights reserved.</p>
             <p className="small">Version {__APP_VERSION__}</p>
           </div>
         </div>

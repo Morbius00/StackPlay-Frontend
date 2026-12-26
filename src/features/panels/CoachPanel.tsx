@@ -8,6 +8,8 @@ import { useCanvas } from '../canvas/store';
 import { clock, findHints, type Hint } from '../simulation/hints';
 import { Mascot } from '../../app/Mascot';
 import { CoachAvatar } from './CoachAvatar';
+import { CodeDialog } from '../codegen/CodeDialog';
+import { DesignMeter } from '../score/DesignMeter';
 import { useSim, type Finished } from '../simulation/store';
 import { useErrorToast } from '../../lib/toast';
 
@@ -126,6 +128,7 @@ export function CoachPanel({ designId }: { designId: string | null }) {
   const [thread, setThread] = useState<{ id: string; turns: { q: string; a?: string }[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showCode, setShowCode] = useState(false);
   useErrorToast(error);
   const hints = useMemo(() => result?.hints ?? findHints(graph), [result, graph]);
   const canAsk = !!user && !!designId && !isLocal(designId);
@@ -188,6 +191,7 @@ export function CoachPanel({ designId }: { designId: string | null }) {
 
   return (
     <div>
+      <DesignMeter />
       {s && (
         <div className="mb-3 border-b border-line pb-3" role="status">
           <p className={`h3 ${s.verdict === 'failed' ? '!text-bad' : s.verdict === 'degraded' ? '!text-warn' : '!text-ok'}`}>
@@ -241,6 +245,14 @@ export function CoachPanel({ designId }: { designId: string | null }) {
         </div>
       ))}
       {busy && <div className="mt-2" role="status"><FromAi thinking><div className="space-y-2" aria-hidden="true"><div className="ai-line" /><div className="ai-line w-3/5" /></div></FromAi></div>}
+
+      {graph.nodes.some((n) => n.kind !== 'users') && (
+        <div className="mt-4 border-t border-line-soft pt-3">
+          <button className="btn btn-secondary w-full" onClick={() => setShowCode(true)}><CoachAvatar />Get code for this design</button>
+          <p className="small mt-1.5 text-slate-400">Starter code from your boxes and links. It does not use your AI messages.</p>
+        </div>
+      )}
+      {showCode && <CodeDialog onClose={() => setShowCode(false)} />}
 
       {!user ? (
         <p className="small mt-4 border-t border-line-soft pt-3">

@@ -135,6 +135,7 @@ export function TopBar({ children, docked, floating, beforeNav }: { children?: R
         <NavPill>
           <NavLink to="/explore" className={link}>Explore</NavLink>
           <NavLink to="/workspace" className={link}>Playground</NavLink>
+          <NavLink to="/crisis" className={link}>Crisis</NavLink>
           {!docked && <NavLink to="/docs" className={(s) => `${link(s)} max-sm:hidden`}>Docs</NavLink>}
         </NavPill>
         {user ? (

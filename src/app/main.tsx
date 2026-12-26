@@ -1,13 +1,15 @@
+import './strict';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/unbounded/latin-700.css';
 import '@xyflow/react/dist/base.css';
 import '../styles/global.css';
+import '../features/crisis/crisis.css';
 
 import { Component, lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router';
 import { messageOf, token, wakeServer } from '../lib/api';
 import { restoreSession, useAuth } from '../lib/auth';
 import { toast } from '../lib/toast';
@@ -21,6 +23,8 @@ const Studio = lazy(() => import('../pages/Studio'));
 const Explore = lazy(() => import('../pages/Explore'));
 const Workspace = lazy(() => import('../pages/Workspace'));
 const Auth = lazy(() => import('../pages/Auth'));
+const Crisis = lazy(() => import('../pages/Crisis'));
+const CrisisPlay = lazy(() => import('../pages/CrisisPlay'));
 const Docs = lazy(() => import('../pages/Docs'));
 const Welcome = lazy(() => import('../pages/Welcome'));
 const Profile = lazy(() => import('../pages/Profile'));
@@ -98,6 +102,12 @@ function NotFound() {
   );
 }
 
+/** The tutorial is open to everyone; every other incident needs an account. */
+function CrisisGate() {
+  const { id } = useParams();
+  return id === 'training' ? <CrisisPlay /> : <RequireAuth><CrisisPlay /></RequireAuth>;
+}
+
 function App() {
   const reduced = useReducedMotion();
   const safe = useUi((s) => s.safeColours);
@@ -130,6 +140,8 @@ function App() {
             <Route path="/welcome" element={<RequireAuth><Welcome /></RequireAuth>} />
             <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
             <Route path="/docs" element={<Docs />} />
+            <Route path="/crisis" element={<Crisis />} />
+            <Route path="/crisis/:id" element={<CrisisGate />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

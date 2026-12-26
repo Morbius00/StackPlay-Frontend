@@ -14,4 +14,6 @@ export default defineConfig({
   // In development the API is reached through the same origin, so CORS never gets in the way.
   server: { port: 5173, proxy: { '/api': { target: 'http://localhost:4000', ws: true } } },
   worker: { format: 'es' },
+  // Keeps copyright notices (comments that start /*!) in the built files.
+  build: { rolldownOptions: { output: { comments: { legal: true } } } },
 });

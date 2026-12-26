@@ -194,7 +194,7 @@ export function MiniSim({ graph, scenario, width, height, build, label, onSnapsh
                   {Array.from({ length: Math.min(4, m.instancesStarting) }, (_, i) => <span key={`s${i}`} className="sp-pip" data-starting="true" style={{ '--startup': '4s' } as React.CSSProperties} />)}
                 </div>
               )}
-              <div className="absolute left-1/2 top-[102px] w-36 -translate-x-1/2 text-center">
+              <div className="sp-caption absolute left-1/2 top-[102px] w-36 -translate-x-1/2 text-center">
                 <div className="label !text-slate-300">{n.label}</div>
                 {m && n.kind !== 'users' && (!quiet || hot === n.id) && (
                   <div className={`mono text-[12px] leading-4 ${m.health === 'overloaded' || m.health === 'down' ? 'text-bad' : 'text-slate-400'}`}>

@@ -68,7 +68,7 @@ export function Bento() {
         </ol>
       </Cell>
 
-      <Cell title="Meet Stacky, your AI coach" text="Ask after any run. Stacky reads the numbers, says what broke and why, and suggests what to try.">
+      <Cell title="Meet Stacky, your AI builder and coach" text="Describe your app and Stacky builds it on your canvas. After any run, it says what broke, why, and what to try.">
         <Mascot pose="wave" className="mx-auto h-44" />
       </Cell>
     </ul>

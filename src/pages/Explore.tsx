@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { BrandLogo } from '../app/BrandLogo';
 import { Thumbnail } from '../app/Thumbnail';
 import { TopBar } from '../app/ui';
-import { CATEGORY, DIFFICULTY, DISCLAIMER, PRESETS, presetsAt } from '../features/presets/catalog';
+import { CATEGORY, DIFFICULTY, PRESETS, presetsAt } from '../features/presets/catalog';
 import { useUi } from '../lib/ui';
 import { thumbOf } from '../lib/repo';
 
@@ -40,14 +40,9 @@ export default function Explore() {
   const q = query.trim().toLowerCase();
   const list = all.filter((p) => (filter === 'All' || CATEGORY[p.slug] === filter) && (!q || `${p.title} ${p.description} ${CATEGORY[p.slug]}`.toLowerCase().includes(q)));
   /** The light on a card follows the pointer. */
-  const follow = (e: PointerEvent<HTMLElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--x', `${e.clientX - box.left}px`);
-    e.currentTarget.style.setProperty('--y', `${e.clientY - box.top}px`);
-  };
   return (
     <div className="relative overflow-x-clip">
-      <div className="docs-glow" aria-hidden="true" />
+      <div className="page-sky" aria-hidden="true" />
       <TopBar />
       <main className="relative mx-auto max-w-[1200px] px-8 pb-24 pt-7 max-sm:px-5">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
@@ -91,7 +86,7 @@ export default function Explore() {
         <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.slice(0, shown).map((p, i) => (
             <li key={p.slug} className="enter" style={{ animationDelay: `${(i % STEP) * 40}ms` }}>
-              <Link to={`/explore/${p.slug}`} className="explore-card group" onPointerMove={follow}>
+              <Link to={`/explore/${p.slug}`} className="explore-card group">
                 <div className="relative">
                   <Thumbnail thumb={thumbs[p.slug]!} className="explore-thumb aspect-[16/9] w-full [&_.thumb-flow]:opacity-0 [&_.thumb-flow]:transition-opacity group-hover:[&_.thumb-flow]:opacity-100 group-focus-visible:[&_.thumb-flow]:opacity-100" />
                   <span className="level-chip absolute right-3.5 top-3.5" data-level={DIFFICULTY[p.slug]}>{DIFFICULTY[p.slug]}</span>
@@ -118,7 +113,6 @@ export default function Explore() {
           </div>
         )}
         {list.length === 0 && <p className="docs-card mt-8 px-6 py-8">Nothing matches. Try “food”, “ride” or “cache”, or clear the filter.</p>}
-        <p className="small mt-16 text-slate-400">{DISCLAIMER} Logos belong to their owners.</p>
       </main>
     </div>
   );

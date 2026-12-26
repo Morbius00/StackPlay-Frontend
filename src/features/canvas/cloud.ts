@@ -17,6 +17,8 @@ const STACKS = {
     stream: 'Kinesis Data Streams', notifier: 'Amazon SNS', DNS: 'Route 53', 'Kubernetes Cluster': 'Amazon EKS',
     'Data Warehouse': 'Amazon Redshift', 'Time-series Database': 'Amazon Timestream', 'Web Firewall': 'AWS WAF',
     'Auth Service': 'Amazon Cognito', 'Email Service': 'Amazon SES', 'LLM API': 'Amazon Bedrock',
+    'Graph Database': 'Amazon Neptune', 'Pub/Sub Topic': 'Amazon SNS topic', 'Media Transcoder': 'AWS Elemental MediaConvert', 'Stream Processor': 'Managed Service for Apache Flink', Monitoring: 'Amazon CloudWatch',
+    'Log Aggregator': 'CloudWatch Logs', 'Service Discovery': 'AWS Cloud Map',
   },
   'Google Cloud': {
     cdn: 'Cloud CDN', gateway: 'Apigee', loadBalancer: 'Cloud Load Balancing', webServer: 'Compute Engine',
@@ -25,6 +27,8 @@ const STACKS = {
     queue: 'Cloud Tasks', stream: 'Pub/Sub', notifier: 'Firebase Messaging', DNS: 'Cloud DNS',
     'Kubernetes Cluster': 'Google Kubernetes Engine', 'Data Warehouse': 'BigQuery', 'Time-series Database': 'Bigtable',
     'Web Firewall': 'Cloud Armor', 'Auth Service': 'Identity Platform', 'LLM API': 'Vertex AI',
+    'Pub/Sub Topic': 'Pub/Sub topic', 'Media Transcoder': 'Transcoder API', 'Stream Processor': 'Dataflow', Monitoring: 'Cloud Monitoring',
+    'Log Aggregator': 'Cloud Logging', 'Service Discovery': 'Service Directory',
   },
   Azure: {
     cdn: 'Azure Front Door', gateway: 'API Management', loadBalancer: 'Application Gateway', webServer: 'Virtual Machines',
@@ -34,6 +38,8 @@ const STACKS = {
     'Kubernetes Cluster': 'Azure Kubernetes Service', 'Data Warehouse': 'Microsoft Fabric',
     'Time-series Database': 'Azure Data Explorer', 'Web Firewall': 'Azure WAF', 'Auth Service': 'Microsoft Entra ID',
     'LLM API': 'Azure OpenAI',
+    'Pub/Sub Topic': 'Service Bus topic', 'Stream Processor': 'Azure Stream Analytics', Monitoring: 'Azure Monitor',
+    'Log Aggregator': 'Azure Monitor Logs',
   },
   Cloudflare: {
     cdn: 'Cloudflare CDN', loadBalancer: 'Cloudflare Load Balancing', serverless: 'Cloudflare Workers', sqlDb: 'Cloudflare D1',
@@ -50,6 +56,8 @@ const STACKS = {
     queue: 'RabbitMQ', stream: 'Apache Kafka', rateLimiter: 'Envoy Rate Limit', circuitBreaker: 'Resilience4j',
     DNS: 'CoreDNS', 'Kubernetes Cluster': 'Kubernetes', 'Vector Database': 'Qdrant', 'Data Warehouse': 'ClickHouse',
     'Time-series Database': 'InfluxDB', 'Auth Service': 'Keycloak', 'Web Firewall': 'ModSecurity',
+    'Reverse Proxy': 'Traefik', 'Graph Database': 'Neo4j', 'Media Transcoder': 'FFmpeg Worker', 'Stream Processor': 'Apache Flink', Monitoring: 'Prometheus',
+    'Log Aggregator': 'Grafana Loki', 'Service Discovery': 'Consul', 'Distributed Lock': 'etcd',
   },
 } satisfies Record<string, Record<string, string>>;
 
@@ -66,11 +74,12 @@ export interface Item {
 const extra = (name: string, kind: NodeKind): Item => ({ name, kind, extra: true });
 
 const EXTRAS: Record<string, Item[]> = {
-  Entry: [extra('DNS', 'loadBalancer')],
-  Compute: [extra('Kubernetes Cluster', 'appService')],
-  Data: [extra('Vector Database', 'search'), extra('Data Warehouse', 'sqlDb'), extra('Time-series Database', 'nosqlDb')],
-  Reliability: [extra('Web Firewall', 'rateLimiter')],
-  External: [extra('Auth Service', 'appService'), extra('Email Service', 'notifier'), extra('LLM API', 'mapsService')],
+  Entry: [extra('DNS', 'loadBalancer'), extra('Reverse Proxy', 'loadBalancer')],
+  Compute: [extra('Kubernetes Cluster', 'appService'), extra('WebSocket Server', 'webServer'), extra('Media Transcoder', 'worker'), extra('Stream Processor', 'worker')],
+  Data: [extra('Vector Database', 'search'), extra('Graph Database', 'nosqlDb'), extra('Data Warehouse', 'sqlDb'), extra('Time-series Database', 'nosqlDb')],
+  Messaging: [extra('Pub/Sub Topic', 'queue'), extra('Log Aggregator', 'stream')],
+  Reliability: [extra('Web Firewall', 'rateLimiter'), extra('Monitoring', 'appService'), extra('Service Discovery', 'appService'), extra('Distributed Lock', 'cache')],
+  External: [extra('Auth Service', 'appService'), extra('Email Service', 'notifier'), extra('SMS Service', 'mapsService'), extra('LLM API', 'mapsService')],
 };
 
 export const GROUPS = LIBRARY.map(({ group, kinds }) => ({
