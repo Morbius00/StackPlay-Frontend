@@ -3,6 +3,13 @@
 The website and the API share one version number. To release: raise it in both repositories
 (`npm version patch --no-git-tag-version`, or `minor` for new features), add a section here, and push.
 
+## 1.4.0 (2026-12-26)
+
+- Visitor counting: each browser reports one anonymous random id a day, with the account if signed in. A Privacy section in Docs says what is counted.
+- Vercel Web Analytics for page views, with project, workspace and shared-link ids removed from addresses before they are sent.
+- A private visitors and sign-ins page that exists only in the development build.
+- Phone menu: the pages sit behind one menu button on small screens, and the wordmark stays visible.
+
 ## 1.3.0 (2026-12-26)
 
 - Crisis mode: solve production incidents in a drawn office, with company cases, a rank and badges, hints from Stacky and a progress record. It is proprietary and not under the open-source licence (see LICENSE-CRISIS.md).

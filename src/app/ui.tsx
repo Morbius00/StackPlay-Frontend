@@ -1,6 +1,6 @@
 /** Small shared pieces: dialog, toasts, wordmark, top bar. */
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useServer } from '../lib/api';
 import { signOut, useAuth } from '../lib/auth';
 import { dismiss, useToasts } from '../lib/toast';
@@ -103,10 +103,46 @@ export function Wordmark({ compact }: { compact?: boolean }) {
   return (
     <Link to="/" className="wordmark flex items-center gap-2.5 text-bone-50" aria-label="Stackplay, home">
       <LogoMark />
-      {!compact && (
-        <span className="wm-name max-[439px]:hidden" aria-hidden="true">Stackplay</span>
-      )}
+      {!compact && <span className="wm-name" aria-hidden="true">Stackplay</span>}
     </Link>
+  );
+}
+
+const PAGES = [['/explore', 'Explore'], ['/workspace', 'Playground'], ['/crisis', 'Crisis'], ['/docs', 'Docs']] as const;
+
+/** On a phone the pages sit behind one button. */
+function PhoneMenu({ floating }: { floating?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current!.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', away);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', away);
+    };
+  }, [open]);
+  return (
+    <span ref={box} className="sm:hidden">
+      <button className="grid h-9 w-9 place-items-center rounded-full border border-line bg-ink-800 text-bone-100" aria-label="Menu" aria-expanded={open} aria-controls="phone-menu" onClick={() => setOpen(!open)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
+        </svg>
+      </button>
+      {open && (
+        <span id="phone-menu" className={`popover pointer-events-auto absolute inset-x-3 z-40 flex flex-col !bg-ink-850 p-2 !backdrop-blur-none ${floating ? 'top-[80px]' : 'top-[calc(100%+8px)]'}`}>
+          {PAGES.map(([to, name]) => (
+            <NavLink key={to} to={to} onClick={() => setOpen(false)} className={({ isActive }) => `rounded-lg px-4 py-3 text-[15px] ${isActive ? 'bg-ink-700 text-bone-50' : 'text-slate-300'}`}>{name}</NavLink>
+          ))}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -132,12 +168,11 @@ export function TopBar({ children, docked, floating, beforeNav }: { children?: R
       {children ?? <span className="flex-1" />}
       <nav className={`flex items-center gap-5 max-sm:gap-3 ${docked ? (beforeNav ? 'max-md:[&>:not(:first-child)]:hidden' : 'max-md:hidden') : ''}`} aria-label="Main">
         {beforeNav}
-        <NavPill>
-          <NavLink to="/explore" className={link}>Explore</NavLink>
-          <NavLink to="/workspace" className={link}>Playground</NavLink>
-          <NavLink to="/crisis" className={link}>Crisis</NavLink>
-          {!docked && <NavLink to="/docs" className={(s) => `${link(s)} max-sm:hidden`}>Docs</NavLink>}
-        </NavPill>
+        <span className={docked ? 'contents' : 'max-sm:hidden'}>
+          <NavPill>
+            {PAGES.filter(([to]) => !docked || to !== '/docs').map(([to, name]) => <NavLink key={to} to={to} className={link}>{name}</NavLink>)}
+          </NavPill>
+        </span>
         {user ? (
           <span className="relative">
             <button className="grid h-8 w-8 place-items-center rounded-full border border-line bg-ink-800 text-[13px] text-bone-100" aria-label="Account" aria-expanded={menu} onClick={() => setMenu(!menu)}>
@@ -163,6 +198,7 @@ export function TopBar({ children, docked, floating, beforeNav }: { children?: R
             Sign in
           </NavLink>
         )}
+        {!docked && <PhoneMenu floating={floating} />}
       </nav>
     </div>
     </header>

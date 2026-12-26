@@ -15,6 +15,8 @@ import { restoreSession, useAuth } from '../lib/auth';
 import { toast } from '../lib/toast';
 import { Loader } from './Loader';
 import { useReducedMotion, useUi } from '../lib/ui';
+import { countVisit } from '../lib/visit';
+import SiteAnalytics from './Analytics';
 import Landing from '../pages/Landing';
 import { RequireAuth } from './RequireAuth';
 import { Dialog, ServerBanner, Toasts, TopBar } from './ui';
@@ -26,6 +28,8 @@ const Auth = lazy(() => import('../pages/Auth'));
 const Crisis = lazy(() => import('../pages/Crisis'));
 const CrisisPlay = lazy(() => import('../pages/CrisisPlay'));
 const Docs = lazy(() => import('../pages/Docs'));
+/** Left out of the live site altogether. */
+const Stats = import.meta.env.DEV ? lazy(() => import('../pages/Stats')) : null;
 const Welcome = lazy(() => import('../pages/Welcome'));
 const Profile = lazy(() => import('../pages/Profile'));
 const ForgotPassword = lazy(() => import('../pages/PasswordReset').then((m) => ({ default: m.ForgotPassword })));
@@ -115,6 +119,11 @@ function App() {
   useEffect(() => {
     void restoreSession();
   }, []);
+  const { ready, user } = useAuth();
+  useEffect(() => {
+    // With a saved sign-in, wait for it to be checked so the visit is counted as theirs.
+    if (ready || !token.get()) countVisit(!!user);
+  }, [ready, user?.id]);
   useEffect(() => {
     document.documentElement.dataset.reduced = String(reduced);
     document.documentElement.dataset.safeColours = String(safe);
@@ -140,6 +149,7 @@ function App() {
             <Route path="/welcome" element={<RequireAuth><Welcome /></RequireAuth>} />
             <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
             <Route path="/docs" element={<Docs />} />
+            {Stats && <Route path="/stats" element={<Stats />} />}
             <Route path="/crisis" element={<Crisis />} />
             <Route path="/crisis/:id" element={<CrisisGate />} />
             <Route path="*" element={<NotFound />} />
@@ -157,6 +167,7 @@ function App() {
       )}
       <ServerBanner />
       <Toasts />
+      {import.meta.env.PROD && <SiteAnalytics />}
     </BrowserRouter>
   );
 }

@@ -50,6 +50,10 @@ const SECTIONS: Section[] = [
     ['It is a fluid model', 'It moves requests per second, not individual requests. Numbers are good for comparing designs, not for sizing a real system.'],
     ['Presets are simplified', 'Company presets show common patterns for learning. They are not those companies’ real systems.'],
   ] },
+  { id: 'privacy', title: 'Privacy', blurb: 'What is counted when you visit.', rows: [
+    ['Visits', 'Your browser makes up a random id, and Stackplay counts it once a day, with your account if you are signed in. It is used to know how many people visit.'],
+    ['Page views', 'Vercel Web Analytics counts which pages are opened, without cookies. Ids of projects and shared links are removed first.'],
+  ] },
   { id: 'licence', title: 'Licence and copyright', blurb: 'What you may reuse. © 2026 Raj Saha.', rows: [
     ['Stackplay', <>Open source under <a className="text-bone-100 underline underline-offset-4" href="https://github.com/Morbius00/StackPlay-Frontend/blob/main/LICENSE" target="_blank" rel="noreferrer">AGPL-3.0</a>. Keep the credit, and share the source of any version you change and run.</>, 'Open source under AGPL-3.0. Keep the credit, and share the source of any version you change and run.'],
     ['Crisis mode', 'Not open source. The office artwork, characters, incidents, text and sounds are all rights reserved. Do not copy, change, host or publish them, or present them as your own, without written permission.'],
